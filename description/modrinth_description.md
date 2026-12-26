@@ -37,7 +37,7 @@ A sharp-eyed hunter who supports the Tribe from a distance. Ogre Archers prefer 
 
 ![](https://media.forgecdn.net/attachments/description/1585531/description_ecb4705b-09d4-4db0-973f-bf0e5aa7bb7d.png)
 
-One of the King’s captains, entrusted with leading through strange magic rather than brute strength. Ogre Mages control the battlefield with poison fog and a line of jaws that snaps up from the mire, while ordinary Grunts keep enemies occupied.
+One of the King’s captains, entrusted with leading through strange magic rather than brute strength. Ogre Mages control the battlefield with poison fog and a line of jaws that snaps up from the bog, while ordinary Grunts keep enemies occupied.
 
 ---
 

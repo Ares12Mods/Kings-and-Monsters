@@ -5,7 +5,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Bog Toad Skin is tough, but smelting turns it into $(item)Boghide$(), supple and water-shedding. Sewn into a full set it lets a swamp walker move through the mire the way a toad does."
+      "text": "Bog Toad Skin is tough, but smelting turns it into $(item)Boghide$(), supple and water-shedding. Sewn into a full set it lets a swamp walker move through the bog the way a toad does."
     },
     {
       "type": "patchouli:smelting",
