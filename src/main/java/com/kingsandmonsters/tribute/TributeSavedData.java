@@ -32,6 +32,7 @@ public class TributeSavedData extends SavedData {
 
     private final ResourceKey<Level> dimension;
     private final Map<Long, CampTributeData> camps = new HashMap<>();
+    private final Map<UUID, java.util.Set<UUID>> questPartners = new HashMap<>();
     private final Map<UUID, Set<Long>> discoveredStructures = new HashMap<>();
     // One pending retaliation per player, keyed by UUID — a repeat provocation during the grace
     // period overwrites this rather than queuing a second one.
@@ -124,6 +125,9 @@ public class TributeSavedData extends SavedData {
             if (entry.hasUUID("player")) {
                 data.playerQuests.put(entry.getUUID("player"), new QuestRecord(entry.getInt("quest"),
                         entry.getInt("progress"), entry.getLong("cooldownUntil"), entry.getInt("completed")));
+                for (Tag partner : entry.getList("partners", Tag.TAG_INT_ARRAY)) {
+                    data.addQuestPartner(entry.getUUID("player"), net.minecraft.nbt.NbtUtils.loadUUID(partner));
+                }
             }
         }
         ListTag lockTag = tag.getList("questLockouts", Tag.TAG_COMPOUND);
@@ -239,6 +243,10 @@ public class TributeSavedData extends SavedData {
             entry.putInt("progress", record.progress());
             entry.putLong("cooldownUntil", record.cooldownUntil());
             entry.putInt("completed", record.completed());
+            ListTag partners = new ListTag();
+            questPartners.getOrDefault(playerId, java.util.Set.of())
+                    .forEach(partner -> partners.add(net.minecraft.nbt.NbtUtils.createUUID(partner)));
+            entry.put("partners", partners);
             questTag.add(entry);
         });
         tag.put("playerQuests", questTag);
@@ -439,6 +447,10 @@ public class TributeSavedData extends SavedData {
     }
 
     public void setQuest(UUID playerId, QuestRecord record) {
+        // A different quest, or none, starts with no one to split with.
+        if (record.quest() != getQuest(playerId).quest()) {
+            questPartners.remove(playerId);
+        }
         playerQuests.put(playerId, record);
         setDirty();
     }
@@ -864,6 +876,17 @@ public class TributeSavedData extends SavedData {
                 }
             }
             return UNKNOWN;
+        }
+    }
+
+    /** Others who have shared kills on this player's current hunt; its teeth and coins are split with them. */
+    public int questPartners(UUID playerId) {
+        return questPartners.getOrDefault(playerId, java.util.Set.of()).size();
+    }
+
+    public void addQuestPartner(UUID playerId, UUID partner) {
+        if (questPartners.computeIfAbsent(playerId, id -> new java.util.HashSet<>()).add(partner)) {
+            setDirty();
         }
     }
 }

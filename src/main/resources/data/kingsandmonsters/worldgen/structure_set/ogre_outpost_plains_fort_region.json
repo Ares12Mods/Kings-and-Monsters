@@ -7,8 +7,8 @@
   ],
   "placement": {
     "type": "kingsandmonsters:fort_territory_random_spread",
-    "spacing": 20,
-    "separation": 8,
+    "spacing": 22,
+    "separation": 9,
     "salt": 1829437116,
     "fort_spacing": 36,
     "fort_separation": 12,

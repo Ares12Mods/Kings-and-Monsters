@@ -9,7 +9,7 @@ and an Ogre King to challenge. Version 2.0 adds a swamp, tameable boars and much
 Current State
 -------------
 
-- Kings & Monsters version: 2.1.0
+- Kings & Monsters version: 2.2.0
 - Minecraft: 1.21.1
 - NeoForge: 21.1.230
 - Java: 21
@@ -25,7 +25,7 @@ Version 2.0 is the biggest update so far. Every ogre was animated again from scr
 with new attacks and sounds, mobs chase in straight lines instead of zigzagging along
 path nodes, and there is a lot of new content around them. The full list is in
 `release-notes/Kings-and-Monsters-2.0.0-Changelog.md`. See the
-[2.1.0 release notes](release-notes/Kings-and-Monsters-2.1.0-Changelog.md)
+[2.2.0 release notes](release-notes/Kings-and-Monsters-2.2.0-Changelog.md)
 for the current release.
 
 ### New creatures
@@ -45,8 +45,8 @@ for the current release.
 
 - **Favor** is a personal reputation with the Tribe, separate from the shared anger level.
   At 50 favor you are appeased and ogres leave you alone.
-- **Gold Coins** and **Golden Ogre Teeth** are tribute and currency. Hold a coin out to an ogre
-  to pass for a while, or give coins to a Captain, the King or the Merchant for favor.
+- **Bog Iron Coins** and **Golden Ogre Teeth** are currency. Hold a coin out to an ogre
+  to pass for a while, and offer the King sealed Tribute Bundles for favor.
 - **Quests**: 18 errands from Captains and the King, three offered at a time, with an
   on-screen tracker.
 - **The King's court**: trade for royal relics, ask for a fair duel, or take the crown and

@@ -1,0 +1,13 @@
+{
+  "anvil_cost": 4,
+  "description": { "translate": "enchantment.kingsandmonsters.thickhide" },
+  "effects": {},
+  "exclusive_set": "#minecraft:exclusive_set/armor",
+  "max_cost": { "base": 40, "per_level_above_first": 10 },
+  "max_level": 3,
+  "min_cost": { "base": 15, "per_level_above_first": 10 },
+  "primary_items": "#kingsandmonsters:enchantable/thickhide",
+  "slots": ["armor"],
+  "supported_items": "#kingsandmonsters:enchantable/thickhide",
+  "weight": 3
+}

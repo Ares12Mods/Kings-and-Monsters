@@ -43,7 +43,10 @@ public final class BoarCallingHornItem extends Item {
         MudsnoutBoar boar = findOwnedBoar(serverPlayer);
         if (boar == null) {
             BlockPos destination = findDestination(serverPlayer.serverLevel(), player.blockPosition());
-            if (!MudsnoutRecallTracker.queueRememberedRecall(serverPlayer, destination)) {
+            // The saved copy answers at any distance. The older chunk-loading path covers boars not seen since.
+            if (MudsnoutRecallTracker.recallFromCopy(serverPlayer, destination)) {
+                player.displayClientMessage(Component.translatable("message.kingsandmonsters.boar_horn.recalled"), true);
+            } else if (!MudsnoutRecallTracker.queueRememberedRecall(serverPlayer, destination)) {
                 player.displayClientMessage(Component.translatable("message.kingsandmonsters.boar_horn.none"), true);
                 return InteractionResultHolder.fail(stack);
             }
@@ -94,7 +97,7 @@ public final class BoarCallingHornItem extends Item {
                 nearestDistance = distance;
             }
         }
-        return nearest != null ? nearest : MudsnoutRecallTracker.loadRemembered(player);
+        return nearest;
     }
 
     private static BlockPos findDestination(ServerLevel level, BlockPos origin) {

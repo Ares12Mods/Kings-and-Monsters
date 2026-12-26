@@ -224,7 +224,7 @@ public final class TributeManager {
         }
     }
 
-    private static final long TOLL_PASS_TICKS = 20L * 60 * 10;
+    private static final long TOLL_PASS_TICKS = 20L * 60 * 15;
     // Players who paid a coin to an ogre, and the game time their safe passage runs out.
     private static final Map<UUID, Long> TOLL_UNTIL = new HashMap<>();
 
@@ -294,29 +294,23 @@ public final class TributeManager {
                 .withStyle(delta > 0 ? ChatFormatting.GOLD : ChatFormatting.RED), true);
     }
 
-    /** Favor a single Gold Coin is worth. */
-    public static final int COIN_FAVOR = 5;
+    /** Favor for each safe passage bought from an ogre, at most once per pass. */
+    public static final int TOLL_FAVOR = 5;
 
-    /** Favor a sealed King's Tribute Bundle is worth to the King: six coins' worth. */
+    /** Favor a sealed King's Tribute Bundle is worth to the King. */
     public static final int BUNDLE_FAVOR = 30;
 
-    /** Everything the King takes as tribute: every coin and every sealed bundle the player carries. */
+    /** The King takes only sealed bundles as tribute, not loose coins: every one the player carries. */
     public static int offerTribute(ServerPlayer player) {
         int favor = 0;
         boolean offered = false;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            int worth;
-            if (stack.is(ModItems.GOLD_COIN.get())) {
-                worth = COIN_FAVOR;
-            } else if (stack.is(ModItems.KINGS_TRIBUTE_BUNDLE.get())
-                    && !KingsTributeBagItem.isOpened(stack)) {
-                worth = BUNDLE_FAVOR;
-            } else {
+            if (!stack.is(ModItems.KINGS_TRIBUTE_BUNDLE.get()) || KingsTributeBagItem.isOpened(stack)) {
                 continue;
             }
-            favor += worth * stack.getCount();
+            favor += BUNDLE_FAVOR * stack.getCount();
             offered = true;
             if (!player.getAbilities().instabuild) {
                 inventory.setItem(slot, ItemStack.EMPTY);
@@ -329,32 +323,6 @@ public final class TributeManager {
         return favor;
     }
 
-    /** Turns coins into favor: the stack held out, or everything the player is carrying. */
-    public static int offerCoins(ServerPlayer player, @Nullable ItemStack held) {
-        int count = 0;
-        if (held != null) {
-            count = held.getCount();
-            if (!player.getAbilities().instabuild) {
-                held.shrink(count);
-            }
-        } else {
-            var inventory = player.getInventory();
-            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-                ItemStack stack = inventory.getItem(slot);
-                if (stack.is(ModItems.GOLD_COIN.get())) {
-                    count += stack.getCount();
-                    if (!player.getAbilities().instabuild) {
-                        inventory.setItem(slot, ItemStack.EMPTY);
-                    }
-                }
-            }
-        }
-        if (count > 0) {
-            RoyalAdvancementEvents.awardPath(player, "tribute/first_tribute");
-            addFavor(player.serverLevel(), player, count * COIN_FAVOR);
-        }
-        return count;
-    }
 
     public static void raiseFactionAnger(ServerLevel level, int amount) {
         List<TributeSavedData.CampPatrolState> camps = getPatrolStates(level);

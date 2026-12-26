@@ -1,5 +1,8 @@
 package com.kingsandmonsters.world;
 
+import com.kingsandmonsters.KingsAndMonsters;
+import com.kingsandmonsters.ModItems;
+import com.kingsandmonsters.api.patrol.PatrolTier;
 import com.kingsandmonsters.tribute.TributeManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -26,7 +29,7 @@ public final class ArcherTrialSpawnerActivation {
             (level, selector, pos, maxDistance, requireLineOfSight) ->
                     selector.getPlayers(level, player ->
                                     isInActivationArea(player, pos, maxDistance)
-                                            && !isFriendOfTribe(level, player)
+                                            && !leftAlone(level, player)
                                             && !player.isCreative()
                                             && !player.isSpectator())
                             .stream()
@@ -34,9 +37,48 @@ public final class ArcherTrialSpawnerActivation {
                             .toList();
 
     /** A player the tribe is at peace with (appeased, and not just provoked) does not set off its lookouts. */
-    private static boolean isFriendOfTribe(ServerLevel level, Player player) {
+    public static boolean isFriendOfTribe(ServerLevel level, Player player) {
         return TributeManager.isAppeased(level, player.getUUID())
                 && !TributeManager.isProvoked(level, player.getUUID());
+    }
+
+    /**
+     * Whether ogre spawners stay quiet for this player: the tribe is at peace with them, or (while the
+     * tribe is calm) they have paid the toll or are holding out a coin. Never while provoked.
+     */
+    public static boolean leftAlone(ServerLevel level, Player player) {
+        if (isFriendOfTribe(level, player)) {
+            return true;
+        }
+        return !TributeManager.isProvoked(level, player.getUUID())
+                && PatrolTier.fromAnger(TributeManager.getFactionAngerLevel(level)) == PatrolTier.SMALL
+                && (TributeManager.hasTollPass(level, player.getUUID())
+                        || player.getMainHandItem().is(ModItems.GOLD_COIN.get())
+                        || player.getOffhandItem().is(ModItems.GOLD_COIN.get()));
+    }
+
+    /** Ogre spawners are told apart by the reward table they eject. */
+    private static boolean isOgreSpawner(TrialSpawner spawner) {
+        return spawner.getConfig().lootTablesToEject().unwrap().stream()
+                .map(entry -> entry.data().location())
+                .anyMatch(table -> table.getNamespace().equals(KingsAndMonsters.MODID)
+                        && table.getPath().startsWith("spawners/ogre_"));
+    }
+
+    private static final PlayerDetector ROYAL_HUT_DETECTOR =
+            (level, selector, pos, range, lineOfSight) ->
+                    PlayerDetector.NO_CREATIVE_PLAYERS.detect(level,
+                            PlayerDetector.EntitySelector.onlySelectPlayers(
+                                    selector.getPlayers(level, player -> !leftAlone(level, player))
+                                            .stream().map(Player.class::cast).toList()),
+                            pos, range, lineOfSight);
+
+    // setPlayerDetector is marked for removal; there is no other way to swap a trial spawner's detector.
+    @SuppressWarnings("removal")
+    public static void protectRoyalTrial(TrialSpawner spawner) {
+        int range = spawner.getRequiredPlayerRange();
+        spawner.setPlayerDetector(range == ARCHER_TOWER_ACTIVATION_RANGE
+                || range == LEGACY_ARCHER_TOWER_ACTIVATION_RANGE ? THROUGH_TOWER_DETECTOR : ROYAL_HUT_DETECTOR);
     }
 
     private ArcherTrialSpawnerActivation() {
@@ -56,6 +98,7 @@ public final class ArcherTrialSpawnerActivation {
                 && dx * dx + dz * dz <= TOWER_HORIZONTAL_RADIUS * TOWER_HORIZONTAL_RADIUS;
     }
 
+    @SuppressWarnings("removal")
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel)
                 || !(event.getChunk() instanceof LevelChunk levelChunk)) {
@@ -72,6 +115,8 @@ public final class ArcherTrialSpawnerActivation {
             if (requiredRange == ARCHER_TOWER_ACTIVATION_RANGE
                     || requiredRange == LEGACY_ARCHER_TOWER_ACTIVATION_RANGE) {
                 trialSpawner.setPlayerDetector(THROUGH_TOWER_DETECTOR);
+            } else if (isOgreSpawner(trialSpawner)) {
+                trialSpawner.setPlayerDetector(ROYAL_HUT_DETECTOR);
             }
         }
     }

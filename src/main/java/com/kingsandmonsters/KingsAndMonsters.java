@@ -100,21 +100,11 @@ public class KingsAndMonsters {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> KINGS_AND_MONSTERS_TAB =
             CREATIVE_MODE_TABS.register("kings_and_monsters_tab", () ->
                     CreativeModeTab.builder()
-                            .title(Component.translatable("itemGroup.kingsandmonsters"))
+                            .title(Component.translatable("itemGroup.kingsandmonsters.ogre_kingdom"))
                             .withTabsBefore(CreativeModeTabs.COMBAT)
                             .icon(() -> ModItems.OGRE_KINGS_CROWN.get().getDefaultInstance())
                             .displayItems((parameters, output) ->
-                                    ContentDisplayOrder.mainCreativeItems().forEach(output::accept))
-                            .build());
-
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> KINGS_AND_MONSTERS_ARTIFACTS_TAB =
-            CREATIVE_MODE_TABS.register("kings_and_monsters_artifacts_tab", () ->
-                    CreativeModeTab.builder()
-                            .title(Component.translatable("itemGroup.kingsandmonsters.artifacts"))
-                            .withTabsBefore(KINGS_AND_MONSTERS_TAB.getKey())
-                            .icon(() -> ModItems.OGRE_TOOTH_NECKLACE.get().getDefaultInstance())
-                            .displayItems((parameters, output) ->
-                                    ContentDisplayOrder.artifactCreativeItems().forEach(output::accept))
+                                    ContentDisplayOrder.ogreCreativeItems().forEach(output::accept))
                             .build());
 
     public KingsAndMonsters(IEventBus modEventBus, ModContainer modContainer) {
@@ -198,7 +188,6 @@ public class KingsAndMonsters {
         NeoForge.EVENT_BUS.addListener(OgreGearEvents::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(OgreGearEvents::onUseStart);
         NeoForge.EVENT_BUS.addListener(OgreGearEvents::onRightClickItem);
-        NeoForge.EVENT_BUS.addListener(OgreGearEvents::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(ArtifactEvents::onKnockBack);
         NeoForge.EVENT_BUS.addListener(ArtifactEvents::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(ArtifactEvents::onIncomingDamage);

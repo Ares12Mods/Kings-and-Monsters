@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.4 } ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "kingsandmonsters:bog_iron_nugget",
+          "functions": [ { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } } ]
+        }
+      ]
+    }
+  ]
+}

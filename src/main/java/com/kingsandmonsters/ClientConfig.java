@@ -10,6 +10,10 @@ public final class ClientConfig {
             .comment("Show Kings & Monsters custom tooltip text, fonts, colors, and borders. Vanilla item attributes and enchantments remain visible when disabled.")
             .define("showCustomTooltips", true);
 
+    public static final ModConfigSpec.BooleanValue SHOW_ENCHANTMENT_DESCRIPTIONS = BUILDER
+            .comment("Describe Kings & Monsters enchantments on enchanted books. Turn off to leave that to a mod such as Enchantment Descriptions.")
+            .define("showEnchantmentDescriptions", true);
+
     public static final ModConfigSpec.BooleanValue BOSS_MUSIC_ENABLED = BUILDER
             .comment("Play the Ogre King's boss fight music. Turn off to hear only the game's normal music and sounds.")
             .define("bossMusicEnabled", true);
@@ -33,6 +37,10 @@ public final class ClientConfig {
 
     public static boolean showCustomTooltips() {
         return !SPEC.isLoaded() || SHOW_CUSTOM_TOOLTIPS.get();
+    }
+
+    public static boolean showEnchantmentDescriptions() {
+        return showCustomTooltips() && (!SPEC.isLoaded() || SHOW_ENCHANTMENT_DESCRIPTIONS.get());
     }
 
     public static boolean showJadeForOgreKing() {

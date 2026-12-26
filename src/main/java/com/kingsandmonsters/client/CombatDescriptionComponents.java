@@ -52,6 +52,11 @@ public final class CombatDescriptionComponents {
             return Component.translatable("tooltip.kingsandmonsters.enchantment.tyrant",
                     number(Config.TYRANT_SEARCH_RADIUS.get()));
         }
+        if (key.equals(ModEnchantments.THICKHIDE)) {
+            return Component.translatable("tooltip.kingsandmonsters.enchantment.thickhide",
+                    number(com.kingsandmonsters.enchantment.ThickhideRules.REDUCTION_PER_LEVEL),
+                    percent(com.kingsandmonsters.enchantment.ThickhideRules.MAX_SHARE));
+        }
         if (key.equals(ModEnchantments.BOGBURST)) {
             return Component.translatable(level >= 2
                     ? "tooltip.kingsandmonsters.enchantment.bogburst.2"

@@ -24,6 +24,13 @@
         { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/village/village_armorer" },
         { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/village/village_temple" },
         { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/village/village_plains_house" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/ancient_city" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/end_city_treasure" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/nether_bridge" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/bastion_treasure" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/bastion_other" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/trial_chambers/corridor" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/trial_chambers/intersection" },
         { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/trail_ruins_common" }
       ]
     }

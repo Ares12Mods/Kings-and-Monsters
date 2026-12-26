@@ -62,7 +62,7 @@ import java.util.EnumSet;
 
 /** Fish-like, non-combat juvenile stage of the Bog Toad. */
 public final class BogPole extends Animal implements GeoEntity {
-    public static final int GROWTH_TICKS = 72_000;
+    public static final int GROWTH_TICKS = 24_000;
     public static final int MAX_AIR = 1_200;
     private static final int ADULT_LOCAL_CAP = 6;
     public static final int SEEK_AIR_AT = 240;

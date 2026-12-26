@@ -7,8 +7,8 @@
   ],
   "placement": {
     "type": "kingsandmonsters:multi_exclusion_random_spread",
-    "spacing": 24,
-    "separation": 12,
+    "spacing": 20,
+    "separation": 10,
     "frequency": 0.85,
     "salt": 1604823517,
     "exclusion_zones": [

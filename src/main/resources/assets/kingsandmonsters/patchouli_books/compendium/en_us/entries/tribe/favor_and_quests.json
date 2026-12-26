@@ -11,8 +11,8 @@
     {
       "type": "patchouli:spotlight",
       "item": "kingsandmonsters:gold_coin",
-      "title": "Gold Coins",
-      "text": "Stamped with the King's mark. Find them in old dungeons and in ogre tribute chests, or earn them on quests. No lesser ogre carries them; the King does. While the Tribe's anger is Low, hold one out to an ogre to pass unharmed for ten minutes. Or give them to the King or a Captain: each is worth 5 favor."
+      "title": "Bog Iron Coins",
+      "text": "Stamped with the King's mark. Find them in old dungeons and in ogre tribute chests, or earn them on quests. No lesser ogre carries them; the King does. While the Tribe's anger is Low, hold one out to an ogre to pass unharmed for fifteen minutes and gain 5 favor. Looking in the tribe's chests is fine, but taking from one is theft and ends the peace."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "What They Pay",
-      "text": "Captains set the smaller jobs: thinning zombies, spiders and creepers, or feeding the camp. The King wants more: raiders, witches, Piglin Brutes, the Plague, Evokers, Illusioners, and his own feasts.$(br2)Every quest pays favor and experience, usually a coin, and the harder ones pay $(item)Golden Ogre Teeth$()."
+      "text": "Captains set the smaller jobs: thinning zombies, spiders and creepers, or feeding the camp. The King wants more: raiders, witches, Piglin Brutes, the Plague, Evokers, and his own feasts.$(br2)Every quest pays favor and experience, usually Bog Iron Coins, and the harder ones pay $(item)Golden Ogre Teeth$()."
     },
     {
       "type": "patchouli:text",

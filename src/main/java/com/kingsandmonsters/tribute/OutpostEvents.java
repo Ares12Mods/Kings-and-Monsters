@@ -44,14 +44,6 @@ public final class OutpostEvents {
         // GUI opens. Does nothing unless every precondition holds (see FortMapDeliveryService).
         TributeManager.findOutpostCampOrigin(level, pos)
                 .ifPresent(campOrigin -> FortMapDeliveryService.tryDeliver(level, campOrigin));
-
-        // Only trigger the rest (anger/patrol) on first open — loot table tag is present before loot generates
-        CompoundTag tag = be.saveWithoutMetadata(level.registryAccess());
-        if (!tag.contains("LootTable")) return;
-
-        int campRadius = Config.TRIBUTE_CAMP_KILL_RADIUS.get();
-        TributeManager.findNearestCamp(level, pos, campRadius * 4)
-            .ifPresent(campOrigin -> punishTheft(level, player, pos, campOrigin));
     }
 
     /**
@@ -70,7 +62,7 @@ public final class OutpostEvents {
                 .ifPresent(campOrigin -> punishTheft(level, player, frame.blockPosition(), campOrigin));
     }
 
-    private static void punishTheft(ServerLevel level, ServerPlayer player, BlockPos pos, BlockPos campOrigin) {
+    static void punishTheft(ServerLevel level, ServerPlayer player, BlockPos pos, BlockPos campOrigin) {
         // Nobody is left in an abandoned camp to mind: taking from it costs no favor and angers no one.
         if (TributeManager.isAbandonedCamp(level, campOrigin)) {
             return;

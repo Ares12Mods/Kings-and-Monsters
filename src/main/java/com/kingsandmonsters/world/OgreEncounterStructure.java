@@ -175,9 +175,12 @@ public final class OgreEncounterStructure extends Structure {
                     context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 4);
             // This camp has an outpost-sized footprint. Checking only its central 20x20 area let
             // the outer walls cross hillsides and forced the terrain cleaner to build a dirt box.
-            // Require the complete footprint and its margin to be dry and nearly level instead.
+            // Require the complete footprint and its margin to be dry and level, as for an outpost.
             case ABANDONED_CAMP -> OgreOutpostStructure.isSuitableOutpostSite(
-                    context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 3);
+                    context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 6);
+            // The moving camp is as big as the abandoned one; a looser check let it hang over lakes.
+            case MOVING_CAMP -> OgreOutpostStructure.isSuitableOutpostSite(
+                    context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 4);
             default -> OgreOutpostStructure.isSuitablePlainsSite(
                     context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 4);
         };
@@ -290,10 +293,13 @@ public final class OgreEncounterStructure extends Structure {
         if (isTrapperSite()) {
             return trapperGenerationPoint(context, piecesBuilder);
         }
+        // The quarry is graded column by column like the Fort and stays where the jigsaw put it.
+        BlockPos position = isQuarry() ? stub.position()
+                : OgreOutpostStructure.centerOnChunk(context, piecesBuilder, stub.position());
         PiecesContainer selectedPieces = piecesBuilder.build();
         OgreOutpostStructure.alignToFootprintMedian(
                 context, piecesBuilder, selectedGroundY(selectedPieces), groundLift);
-        return Optional.of(new GenerationStub(stub.position(), Either.right(piecesBuilder)));
+        return Optional.of(new GenerationStub(position, Either.right(piecesBuilder)));
     }
 
     /**

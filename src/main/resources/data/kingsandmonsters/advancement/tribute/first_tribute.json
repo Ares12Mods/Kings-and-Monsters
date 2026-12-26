@@ -1,7 +1,7 @@
 {
   "parent": "kingsandmonsters:tribute/loose_change",
   "display": {
-    "icon": { "id": "kingsandmonsters:golden_ogre_tooth" },
+    "icon": { "id": "kingsandmonsters:gold_coin" },
     "title": { "translate": "advancement.kingsandmonsters.first_tribute.title" },
     "description": { "translate": "advancement.kingsandmonsters.first_tribute.description" },
     "frame": "task",

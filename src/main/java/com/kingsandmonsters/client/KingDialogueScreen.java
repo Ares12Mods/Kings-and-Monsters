@@ -95,7 +95,7 @@ public final class KingDialogueScreen extends CinematicDialogueScreen {
         option(Component.translatable("screen.kingsandmonsters.king_dialogue.leave"), button -> onClose());
     }
 
-    /** Gold Coins and sealed King's Tribute Bundles: what the King will take. */
+    /** Sealed King's Tribute Bundles: what the King will take. */
     private static int carriedTribute() {
         var player = Minecraft.getInstance().player;
         if (player == null) {
@@ -103,8 +103,7 @@ public final class KingDialogueScreen extends CinematicDialogueScreen {
         }
         int coins = 0;
         for (var stack : player.getInventory().items) {
-            if (stack.is(ModItems.GOLD_COIN.get())
-                    || stack.is(ModItems.KINGS_TRIBUTE_BUNDLE.get()) && !KingsTributeBagItem.isOpened(stack)) {
+            if (stack.is(ModItems.KINGS_TRIBUTE_BUNDLE.get()) && !KingsTributeBagItem.isOpened(stack)) {
                 coins += stack.getCount();
             }
         }

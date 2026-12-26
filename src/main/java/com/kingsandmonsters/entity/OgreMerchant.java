@@ -16,6 +16,7 @@ import com.kingsandmonsters.api.patrol.PatrolTier;
 import com.kingsandmonsters.entity.animation.SynchronizedAnimationController;
 import com.kingsandmonsters.entity.animation.CanonicalOneShotState;
 import com.kingsandmonsters.tribute.TributeManager;
+import com.kingsandmonsters.world.MerchantGrudge;
 import com.kingsandmonsters.world.OgreMerchantSpawnManager;
 import com.kingsandmonsters.world.FortMapFactory;
 import com.kingsandmonsters.world.FortTargetAuthority;
@@ -91,6 +92,7 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
     private boolean alternateWalkCycle;
     private boolean naturalEncounter;
     private long naturalSpawnGameTime;
+    private int naturalAgeTicks;
     private final CanonicalOneShotState visualOneShot = new CanonicalOneShotState();
     public OgreMerchant(EntityType<? extends OgreMerchant> type, Level level) { super(type, level); }
 
@@ -110,6 +112,7 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MerchantThreatAvoidGoal());
         goalSelector.addGoal(2, new TradeWithCustomerGoal());
+        goalSelector.addGoal(3, new WaryOfKillerGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this,
                 WANDER_MOVEMENT_SPEED / BASE_MOVEMENT_SPEED));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -270,14 +273,6 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
             return getTradingPlayer() == player ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        ItemStack held = player.getItemInHand(hand);
-        if (held.is(ModItems.GOLD_COIN.get()) && player instanceof ServerPlayer giver) {
-            // Coins are handed over, not traded for: the whole stack goes toward the tribe's favor.
-            TributeManager.offerCoins(giver, held);
-            playSound(ModSoundEvents.OGRE_MERCHANT_TRADE.get(), 1.0F, 1.0F);
-            entityData.set(DATA_TRADE_UNTIL, level().getGameTime() + 25L);
-            return InteractionResult.SUCCESS;
-        }
         if (getOffers().isEmpty()) return InteractionResult.PASS;
         setTradingPlayer(player);
         openTradingScreen(player, getDisplayName(), 1);
@@ -397,10 +392,13 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
         } else {
             walkCycleTicks = 0;
         }
+        // Counted in ticks he is loaded, as the wandering trader does, so time spent out of range does not use it up.
+        if (!level().isClientSide && naturalEncounter) {
+            naturalAgeTicks++;
+        }
         if (!level().isClientSide && naturalEncounter
-                && level().getGameTime() - naturalSpawnGameTime >= OgreMerchantSpawnManager.NATURAL_LIFETIME
-                && !isTrading() && level().getGameTime() >= entityData.get(DATA_TRADE_UNTIL)
-                && level().getNearestPlayer(this, 16) == null) {
+                && naturalAgeTicks >= OgreMerchantSpawnManager.NATURAL_LIFETIME
+                && !isTrading() && level().getGameTime() >= entityData.get(DATA_TRADE_UNTIL)) {
             removeNaturalEncounter();
         }
     }
@@ -422,10 +420,9 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
             naturalEncounter = true;
             naturalSpawnGameTime = server.getGameTime();
             guardsSpawned = true;
-            PatrolTier guardTier = TributeManager.findNearestCamp(server, blockPosition(),
-                            OgreMerchantSpawnManager.PREFERRED_STRUCTURE_MAX_DISTANCE)
-                    .map(camp -> TributeManager.getOrCreate(server, camp).getCurrentPatrolTier())
-                    .orElse(PatrolTier.SMALL);
+            // Anger is shared by the whole tribe, so the escort follows it wherever the merchant turns up,
+            // not only within reach of a recorded camp.
+            PatrolTier guardTier = PatrolTier.fromAnger(TributeManager.getFactionAngerLevel(server));
             List<EntityType<? extends OgreGrunt>> escort = new ArrayList<>();
             escort.add(ModEntities.OGRE_GRUNT.get());
             escort.add(ModEntities.OGRE_GRUNT.get());
@@ -456,15 +453,20 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
         tag.putBoolean(GUARDS_SPAWNED_TAG, guardsSpawned);
         tag.putBoolean(NATURAL_ENCOUNTER_TAG, naturalEncounter);
         tag.putLong(NATURAL_SPAWN_TIME_TAG, naturalSpawnGameTime);
+        tag.putInt("NaturalAgeTicks", naturalAgeTicks);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         guardsSpawned = tag.getBoolean(GUARDS_SPAWNED_TAG);
         naturalEncounter = tag.getBoolean(NATURAL_ENCOUNTER_TAG);
         naturalSpawnGameTime = tag.getLong(NATURAL_SPAWN_TIME_TAG);
+        naturalAgeTicks = tag.getInt("NaturalAgeTicks");
     }
 
     public boolean isNaturalEncounter() { return naturalEncounter; }
+
+    /** Like the wandering trader, it leaves only when its time is up, never for being far from players. */
+    @Override public boolean removeWhenFarAway(double distanceToClosestPlayer) { return false; }
 
     private void removeNaturalEncounter() {
         despawnAssociatedGuards();
@@ -497,6 +499,7 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
         }
         if (source.getEntity() instanceof ServerPlayer killer) {
             TributeManager.addFavorQuietly(killer.serverLevel(), killer, -TradePrices.MERCHANT_KILL_FAVOR_LOSS);
+            OgreMerchantSpawnManager.recordKill(killer);
         }
     }
 
@@ -564,6 +567,20 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
             if (customer != null) {
                 getLookControl().setLookAt(customer, 30.0F, 30.0F);
             }
+        }
+    }
+
+    /** He keeps his distance from anyone who has killed a merchant before: a wary walk, not a panic. */
+    private class WaryOfKillerGoal extends AvoidEntityGoal<Player> {
+        WaryOfKillerGoal() {
+            super(OgreMerchant.this, Player.class, MerchantGrudge.WARY_DISTANCE, 1.0, 1.0,
+                    candidate -> level() instanceof ServerLevel server && candidate instanceof Player player
+                            && !player.isCreative() && !player.isSpectator()
+                            && OgreMerchantSpawnManager.killsBy(server, player.getUUID()) > 0);
+        }
+
+         public boolean canUse() {
+            return !isTrading() && super.canUse();
         }
     }
 

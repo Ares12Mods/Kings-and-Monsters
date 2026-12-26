@@ -25,6 +25,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import com.kingsandmonsters.tribute.TributeManager;
+import com.kingsandmonsters.world.ArcherTrialSpawnerActivation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -364,6 +368,7 @@ public class OgreGuard extends OgreGrunt {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        registerErrandTalkGoal();
         registerBogToadWarinessGoal();
         goalSelector.addGoal(1, new OgreGuardShootGoal(this, GUARD_COMBAT_SPEED));
         goalSelector.addGoal(4, new GuardSuperiorGoal(this));
@@ -381,8 +386,36 @@ public class OgreGuard extends OgreGrunt {
     protected boolean canGuardSuperiors() {
         // Fort throne guards are assigned fixed posts around the King. Letting the generic
         // superior-follow goal control them makes all three funnel into his hut and doorway.
-        return getTags().stream().noneMatch(tag -> tag.startsWith(ROYAL_THRONE_GUARD_TAG_PREFIX))
+        return !isGateGuard() && getTags().stream().noneMatch(tag -> tag.startsWith(ROYAL_THRONE_GUARD_TAG_PREFIX))
                 && super.canGuardSuperiors();
+    }
+
+    public boolean isGateGuard() {
+        return getTags().stream().anyMatch(tag -> tag.startsWith("KingsAndMonstersFortResident_gate_guard_"));
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!isGateGuard() || player.isSecondaryUseActive()) {
+            return super.mobInteract(player, hand);
+        }
+        if (player instanceof ServerPlayer visitor) {
+            ServerLevel level = visitor.serverLevel();
+            if (getTarget() != null || TributeManager.isProvoked(level, visitor.getUUID())) {
+                return InteractionResult.PASS;
+            }
+            ItemStack held = visitor.getItemInHand(hand);
+            if (TributeManager.hasTollPass(level, visitor.getUUID())
+                    || ArcherTrialSpawnerActivation.isFriendOfTribe(level, visitor)) {
+                openTollDialogue(visitor, false);
+            } else if (held.is(ModItems.GOLD_COIN.get())) {
+                // Use the same eligibility and payment rules as an ogre taking a coin on approach.
+                return tribeIsAppeasedWith(visitor) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            } else {
+                openTollDialogue(visitor, false);
+            }
+        }
+        return InteractionResult.SUCCESS;
     }
 
     private void beginBowShot(LivingEntity target) {

@@ -38,10 +38,9 @@
       "text": "Worn in a Curios slot, it lets you eat even when you are full, and every meal goes down instantly. Foods with effects, like a golden apple, can only be gulped once every ten seconds; between times they take their usual while."
     },
     {
-      "type": "patchouli:spotlight",
-      "item": "kingsandmonsters:bog_iron_axe",
-      "title": "Timber",
-      "text": "The King's Bog Iron Axe already carries $(thing)Timber$(): chop one log and every log connected to it comes down, up to 128. Crouch to take just one."
+      "type": "patchouli:text",
+      "title": "Thickhide",
+      "text": "An enchantment for any armor, taken in place of Protection. Only the King sells it, up to four books a day. Every hit you take is cut by a flat amount for each level on each piece worn, so a crowd of small blows barely hurts. It never cuts a hit by more than $(thing)70%$(), so it shines against small hits and falls behind Protection against big ones. It does nothing against fire, explosions or falls."
     }
   ]
 }

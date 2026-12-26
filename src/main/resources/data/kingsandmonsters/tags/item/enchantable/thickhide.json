@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:enchantable/armor",
+    "kingsandmonsters:brutes_helm",
+    "kingsandmonsters:ogre_loincloth",
+    "kingsandmonsters:bogsteel_chestplate"
+  ]
+}

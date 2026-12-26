@@ -1,5 +1,10 @@
 package com.kingsandmonsters.entity;
 
+import com.kingsandmonsters.KingsAndMonsters;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
 import com.kingsandmonsters.ModParticles;
 import com.kingsandmonsters.advancement.RoyalAdvancementEvents;
 import com.kingsandmonsters.effect.SonicDamage;
@@ -73,6 +78,8 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
+import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
+import com.kingsandmonsters.world.ArcherTrialSpawnerActivation;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -268,7 +275,8 @@ public class OgreLord extends OgreGrunt {
     // how long the hall has to stay empty before he dozes off again.
     private static final double COURT_TALK_RANGE = 10.0;
     // How long the Royal Trials may sit with nobody near the fort before they count as abandoned.
-    private static final int ROYAL_TRIAL_ABANDON_TICKS = 20 * 120;
+    private static final int ROYAL_TRIAL_ABANDON_TICKS = 20 * 30;
+    private static final String ROYAL_TRIAL_LAST_SEEN_TAG = "KingsAndMonstersRoyalTrialLastSeen";
     private static final double COURT_LEAVE_DISTANCE = 24.0;
     private static final int COURT_SLEEP_DELAY_TICKS = 20 * 10;
     private static final int CHALLENGE_ANGER = 10;
@@ -666,7 +674,8 @@ public class OgreLord extends OgreGrunt {
     @Nullable private UUID duelistId;
     private int trapReadyAtTick;
     private int courtEmptyTicks;
-    private int royalTrialAbandonTicks;
+    /** Game time a player was last near a running trial; saved, so time away counts even while unloaded. */
+    private long royalTrialLastSeen;
     // Which of the King's wares each player has bought, one bit per ware; his stock is theirs alone.
     private final Map<UUID, Integer> kingPurchases = new HashMap<>();
     /** What each player has bought of his repeatable wares today; stock refills at the start of each day. */
@@ -685,7 +694,7 @@ public class OgreLord extends OgreGrunt {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 400.0)
+                .add(Attributes.MAX_HEALTH, 350.0)
                 .add(Attributes.ATTACK_DAMAGE, 18.0)
                 // A little slower than OgreBrute's chase speed.
                 .add(Attributes.MOVEMENT_SPEED, 0.30)
@@ -737,6 +746,7 @@ public class OgreLord extends OgreGrunt {
                 royalTrialPositions.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt(COMPLETED_ROYAL_TRIALS_TAG, completedRoyalTrialsMask);
         tag.putBoolean(ROYAL_DEFENCE_STARTED_TAG, royalDefenceStarted);
+        tag.putLong(ROYAL_TRIAL_LAST_SEEN_TAG, royalTrialLastSeen);
         if (duelistId != null) {
             tag.putUUID(DUELIST_TAG, duelistId);
         }
@@ -818,6 +828,7 @@ public class OgreLord extends OgreGrunt {
         }
         completedRoyalTrialsMask = tag.getInt(COMPLETED_ROYAL_TRIALS_TAG);
         royalDefenceStarted = tag.getBoolean(ROYAL_DEFENCE_STARTED_TAG);
+        royalTrialLastSeen = tag.getLong(ROYAL_TRIAL_LAST_SEEN_TAG);
         duelistId = tag.hasUUID(DUELIST_TAG) ? tag.getUUID(DUELIST_TAG) : null;
         thronePos = tag.contains(THRONE_POS_TAG) ? BlockPos.of(tag.getLong(THRONE_POS_TAG)) : null;
         throneYaw = tag.getFloat(THRONE_YAW_TAG);
@@ -891,22 +902,6 @@ public class OgreLord extends OgreGrunt {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide) {
-            if (isFortEncounterDormant()) {
-                tickFortEncounter();
-                return;
-            }
-            kingBossBar.setProgress(getMaxHealth() <= 0.0F ? 0.0F : getHealth() / getMaxHealth());
-            // Don't assert a locomotion state while an attack state owns the model. animateLord()'s
-            // one-shot check currently masks this write, but ownership should be enforced here too.
-            if ((getTarget() == null || !isAggressive())
-                    && !isRoaring() && !isPhaseTransitioning() && !isDyingAnimation() && !isMidSwing()) {
-                entityData.set(DATA_LORD_LOCOMOTION,
-                        getNavigation().isDone() ? LOCOMOTION_IDLE : LOCOMOTION_WALK);
-            }
-            if (isDyingAnimation()) {
-                freezeSpecialAnimationPose();
-                return;
-            }
             if (thronePos == null && (isSleepingInFort() || isSeatedInFort()) && !returnToThroneOnLoad) {
                 // A King placed before the throne was remembered: wherever he rests now is the throne.
                 thronePos = blockPosition();
@@ -925,6 +920,22 @@ public class OgreLord extends OgreGrunt {
             }
             if (throneReturnDue && returnToThroneOnLoad) {
                 returnToThroneAfterReload();
+            }
+            if (isFortEncounterDormant()) {
+                tickFortEncounter();
+                return;
+            }
+            kingBossBar.setProgress(getMaxHealth() <= 0.0F ? 0.0F : getHealth() / getMaxHealth());
+            // Don't assert a locomotion state while an attack state owns the model. animateLord()'s
+            // one-shot check currently masks this write, but ownership should be enforced here too.
+            if ((getTarget() == null || !isAggressive())
+                    && !isRoaring() && !isPhaseTransitioning() && !isDyingAnimation() && !isMidSwing()) {
+                entityData.set(DATA_LORD_LOCOMOTION,
+                        getNavigation().isDone() ? LOCOMOTION_IDLE : LOCOMOTION_WALK);
+            }
+            if (isDyingAnimation()) {
+                freezeSpecialAnimationPose();
+                return;
             }
             if (!isPhaseTwo()
                     && isAlive()
@@ -1018,24 +1029,65 @@ public class OgreLord extends OgreGrunt {
     }
 
     /**
-     * If everyone who started the Royal Trials has died or left, the attempt is abandoned: the
-     * trials reset, the ogres still standing in them are sent away, and he can sleep and talk again.
-     * Trials already cleared stay cleared. Returns true on the tick it resets.
+     * The attempt is abandoned once nobody has been near for half a minute (the death of the last
+     * player there ends it at once, see {@link DeathWatch}). Returns true on the tick it resets.
      */
     private boolean tickRoyalTrialAbandon(ServerLevel serverLevel) {
-        if (!royalDefenceStarted || serverLevel.getNearestPlayer(this, ROYAL_TRIAL_BAR_RANGE) != null) {
-            royalTrialAbandonTicks = 0;
+        if (!royalDefenceStarted) {
+            royalTrialLastSeen = 0L;
             return false;
         }
-        // Called every 10 ticks.
-        royalTrialAbandonTicks += 10;
-        if (royalTrialAbandonTicks < ROYAL_TRIAL_ABANDON_TICKS) {
-            return false;
+        long now = serverLevel.getGameTime();
+        if (royalTrialLastSeen > 0L && now - royalTrialLastSeen >= ROYAL_TRIAL_ABANDON_TICKS) {
+            abandonRoyalTrials(serverLevel);
+            return true;
         }
-        royalTrialAbandonTicks = 0;
+        if (royalTrialLastSeen == 0L || hasRoyalChallenger(serverLevel, null)) {
+            royalTrialLastSeen = now;
+        }
+        return false;
+    }
+
+    private boolean hasRoyalChallenger(ServerLevel serverLevel, @Nullable Player except) {
+        return serverLevel.players().stream().anyMatch(player -> player != except && player.isAlive()
+                && !player.isSpectator() && isNearRoyalTrials(player));
+    }
+
+    /** At the King or at a trial he has not beaten yet; merely being somewhere around the fort is not enough. */
+    private boolean isNearRoyalTrials(Player player) {
+        if (player.distanceToSqr(this) <= 48.0 * 48.0) {
+            return true;
+        }
+        for (int index = 0; index < royalTrialPositions.size(); index++) {
+            if ((completedRoyalTrialsMask & (1 << index)) == 0
+                    && player.blockPosition().closerThan(royalTrialPositions.get(index), 24.0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Resets the trials still unbeaten, their spawners included (a spawner left running would start the
+     * defence again by itself), sends away the ogres standing in them and takes down the bar. He can
+     * sleep and talk again. Trials already cleared stay cleared.
+     */
+    private void abandonRoyalTrials(ServerLevel serverLevel) {
+        royalTrialLastSeen = 0L;
         royalDefenceStarted = false;
         royalDefenceIntroducedPlayers.clear();
         clearRoyalTrialBossBarPlayers();
+        for (int index = 0; index < royalTrialPositions.size(); index++) {
+            BlockPos trialPos = royalTrialPositions.get(index);
+            if ((completedRoyalTrialsMask & (1 << index)) != 0
+                    || !serverLevel.hasChunk(trialPos.getX() >> 4, trialPos.getZ() >> 4)
+                    || !(serverLevel.getBlockEntity(trialPos) instanceof TrialSpawnerBlockEntity spawner)) {
+                continue;
+            }
+            spawner.getTrialSpawner().getData().reset();
+            spawner.getTrialSpawner().setState(serverLevel, TrialSpawnerState.WAITING_FOR_PLAYERS);
+            spawner.setChanged();
+        }
         for (OgreGrunt ogre : serverLevel.getEntitiesOfClass(OgreGrunt.class,
                 getBoundingBox().inflate(ROYAL_TRIAL_BAR_RANGE),
                 candidate -> candidate != this && candidate.isRoyalTrialOgre() && candidate.isAlive())) {
@@ -1043,7 +1095,22 @@ public class OgreLord extends OgreGrunt {
                     ogre.getZ(), 12, 0.4, 0.6, 0.4, 0.02);
             ogre.discard();
         }
-        return true;
+    }
+
+    /** Ends a running defence the moment the last player facing it dies. */
+    @EventBusSubscriber(modid = KingsAndMonsters.MODID)
+    static final class DeathWatch {
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        static void onDeath(LivingDeathEvent event) {
+            if (!(event.getEntity() instanceof ServerPlayer player)) {
+                return;
+            }
+            OgreLord lord = ROYAL_TRIAL_BAR_OWNERS.get(player);
+            if (lord != null && lord.royalDefenceStarted && lord.level() instanceof ServerLevel level
+                    && !lord.hasRoyalChallenger(level, player)) {
+                lord.abandonRoyalTrials(level);
+            }
+        }
     }
 
     private void updateRoyalTrialProgress() {
@@ -1065,6 +1132,9 @@ public class OgreLord extends OgreGrunt {
             BlockPos trialPos = royalTrialPositions.get(index);
             if (!serverLevel.hasChunk(trialPos.getX() >> 4, trialPos.getZ() >> 4)) {
                 continue;
+            }
+            if (serverLevel.getBlockEntity(trialPos) instanceof TrialSpawnerBlockEntity spawner) {
+                ArcherTrialSpawnerActivation.protectRoyalTrial(spawner.getTrialSpawner());
             }
             BlockState state = serverLevel.getBlockState(trialPos);
             if (!(state.getBlock() instanceof TrialSpawnerBlock)) {
@@ -1499,7 +1569,15 @@ public class OgreLord extends OgreGrunt {
     }
 
     /** How many of the first wares are one-time artifacts; everything after them is repeatable. */
-    private static final int ONE_TIME_WARES = 9;
+    private static final int ONE_TIME_WARES = 8;
+
+    /**
+     * The save bit of a one-time ware. The Timber axe once held bit 7 and is gone, so everything after it
+     * keeps the bit it always had.
+     */
+    private static int purchaseBit(int slot) {
+        return 1 << (slot >= 7 ? slot + 1 : slot);
+    }
 
     private record DailyStock(long day, int[] used) {}
 
@@ -1526,11 +1604,9 @@ public class OgreLord extends OgreGrunt {
         offers.add(artifact(ModItems.OGRE_LOINCLOTH.get(), cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), cost(ModItems.GOLD_COIN.get(), 15), (bought & 16) != 0));
         offers.add(artifact(ModItems.BRUTE_GAUNTLETS.get(), cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), cost(ModItems.GOLD_COIN.get(), 23), (bought & 32) != 0));
         offers.add(artifact(ModItems.OGRE_STOMACH.get(), cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 8), cost(Items.NETHERITE_INGOT, 3), (bought & 64) != 0));
-        offers.add(new MerchantOffer(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), Optional.of(cost(Items.RABBIT, 34)), timberAxe(),
-                (bought & 128) != 0 ? 1 : 0, 1, 0, 0.0F));
-        // Appended rather than inserted so every older one-time purchase keeps its original save bit.
+        // Bogsteel keeps the save bit it had when the Timber axe stood before it; see purchaseBit.
         offers.add(artifact(ModItems.BOGSTEEL_CHESTPLATE.get(), cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 4),
-                cost(Items.DIAMOND, 17), (bought & 256) != 0));
+                cost(Items.DIAMOND, 17), (bought & purchaseBit(7)) != 0));
         List<Ware> wares = todaysWares();
         int[] used = usedToday(buyer, wares.size());
         for (int i = 0; i < wares.size(); i++) {
@@ -1541,14 +1617,11 @@ public class OgreLord extends OgreGrunt {
         return offers;
     }
 
-    /** A bog iron axe that already carries the Timber enchantment, which only the King can give. */
-    private ItemStack timberAxe() {
-        ItemStack axe = new ItemStack(ModItems.BOG_IRON_AXE.get());
-        axe.set(DataComponents.CUSTOM_NAME,
-                Component.literal("Stumpsplitter").withStyle(style -> style.withItalic(false)));
-        axe.enchant(level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                .getOrThrow(ModEnchantments.TIMBER), 1);
-        return axe;
+    private ItemStack enchantedBook(net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> enchantment,
+            int enchantLevel) {
+        var holder = level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment);
+        return net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                new net.minecraft.world.item.enchantment.EnchantmentInstance(holder, enchantLevel));
     }
 
     /** Cooked meats the tribe pays coin for. Exactly one of these is on offer each day. */
@@ -1598,6 +1671,15 @@ public class OgreLord extends OgreGrunt {
         market.add(provisions.get(0));
         market.add(provisions.get(1));
         market.add(new Ware(cost(Items.GOLD_NUGGET, 13), null, new ItemStack(Items.IRON_INGOT, 2), 12, false));
+        // The tribe's own enchantments: two a day of each weapon book, and four of Thickhide for a set of armor.
+        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), cost(ModItems.GOLD_COIN.get(), 3),
+                enchantedBook(ModEnchantments.BARBED, 2), 2, false));
+        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 3), cost(Items.DIAMOND, 5),
+                enchantedBook(ModEnchantments.HEAVY_THROW, 3), 2, false));
+        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 4), cost(Items.DIAMOND, 8),
+                enchantedBook(ModEnchantments.TYRANT, 3), 2, false));
+        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 3), cost(Items.DIAMOND, 6),
+                enchantedBook(ModEnchantments.THICKHIDE, 3), 4, false));
         return market;
     }
 
@@ -1614,7 +1696,7 @@ public class OgreLord extends OgreGrunt {
 
     private void recordSale(UUID buyer, int index) {
         if (index < ONE_TIME_WARES) {
-            kingPurchases.merge(buyer, 1 << index, (old, bit) -> old | bit);
+            kingPurchases.merge(buyer, purchaseBit(index), (old, bit) -> old | bit);
             return;
         }
         int[] used = usedToday(buyer, todaysWares().size());
@@ -4144,10 +4226,6 @@ public class OgreLord extends OgreGrunt {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (isFortEncounterDormant() || isDyingAnimation()) {
-            // Striking the King while he is holding court is as good as challenging him.
-            if (isSeatedInFort() && !royalDefenceStarted && source.getEntity() instanceof ServerPlayer attacker) {
-                challenge(attacker);
-            }
             return false;
         }
         if (isPhaseTransitioning()) {

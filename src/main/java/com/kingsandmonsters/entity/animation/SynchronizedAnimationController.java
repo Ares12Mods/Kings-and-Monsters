@@ -110,7 +110,22 @@ public final class SynchronizedAnimationController<T extends GeoAnimatable> exte
         }
 
         if (pendingElapsedTick >= 0.0 && shouldResetTick) {
+            // With a crossfade, GeckoLib restarts the clip at tick 0 once the crossfade ends, so a
+            // seek can't advance the clip: it only shortens the crossfade. That still soaks up a
+            // tick or so of packet latency (keeping impacts on time), but eating ALL of it made
+            // actions pop in, so always keep at least half the crossfade (and at least 1.5 ticks).
             double elapsed = pendingElapsedTick;
+            if (transitionLength > 0 && elapsed > transitionLength + 2.0) {
+                // First seen well into the action (it began while the entity was out of view): a seek
+                // cannot advance a clip through a crossfade, so the whole clip would replay from frame 0
+                // while the server is long past it. Skip the crossfade and start the clip where real time
+                // has it, allowing for the crossfade it would have spent holding frame 0.
+                elapsed -= transitionLength;
+                transitionLength(0);
+            } else if (transitionLength > 0) {
+                double minimumBlend = Math.min(transitionLength, Math.max(1.5, transitionLength * 0.5));
+                elapsed = Math.min(elapsed, transitionLength - minimumBlend);
+            }
             pendingElapsedTick = -1.0;
             super.adjustTick(tick);
             double speed = Math.max(0.0001, animationSpeedModifier.apply(animatable));

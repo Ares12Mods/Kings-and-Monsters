@@ -10,7 +10,7 @@ import java.util.List;
 public final class ContentDisplayOrder {
     private ContentDisplayOrder() {}
 
-    public static List<ItemStack> mainCreativeItems() {
+    public static List<ItemStack> ogreCreativeItems() {
         List<ItemStack> items = new ArrayList<>();
 
         // Raw resources and creature materials.
@@ -20,6 +20,7 @@ public final class ContentDisplayOrder {
                 ModItems.RAW_BOG_IRON.get(),
                 ModBlocks.RAW_BOG_IRON_BLOCK_ITEM.get(),
                 ModItems.BOG_IRON_INGOT.get(),
+                ModItems.BOG_IRON_NUGGET.get(),
                 ModBlocks.BOG_IRON_BLOCK_ITEM.get(),
                 ModItems.BOG_TOAD_SKIN.get(),
                 ModItems.BOGHIDE.get(),
@@ -54,7 +55,8 @@ public final class ContentDisplayOrder {
                 ModItems.BONE_CLUB.get(),
                 ModItems.SKINNING_KNIFE.get(),
                 ModItems.BOGJAW_TRAP.get(),
-                ModItems.BOAR_CALLING_HORN.get());
+                ModItems.BOAR_CALLING_HORN.get(),
+                ModItems.IRON_TROTTER_SHOES.get());
 
         // Armor sets: Bog Iron, Boghide, then Blackhide.
         add(items,
@@ -71,13 +73,26 @@ public final class ContentDisplayOrder {
                 ModItems.BLACKHIDE_LEGGINGS.get(),
                 ModItems.BLACKHIDE_BOOTS.get());
 
-        // Currency, tribute, and merchant utility. Charms live in the Artifacts tab.
+        // Currency, tribute, and merchant utility. Charms follow.
         add(items,
                 ModItems.GOLDEN_OGRE_TOOTH.get(),
                 ModItems.GOLD_COIN.get(),
                 ModItems.OGRE_HOOKBLADE.get(),
                 ModItems.KINGS_TRIBUTE_BUNDLE.get(),
                 ModItems.OGRE_MERCHANT_BACKPACK.get());
+
+        // Ogre and bog artifacts.
+        add(items,
+                ModItems.BOG_EYE_CHARM.get(),
+                ModItems.OGREBLOOD_TOTEM.get(),
+                ModItems.WARCALLER_BELL.get(),
+                ModItems.RATTLEBONE_RING.get(),
+                ModItems.OGRE_TOOTH_NECKLACE.get(),
+                ModItems.BRUTE_HEART.get(),
+                ModItems.BOG_IRON_BAND.get(),
+                ModItems.BOGFUME_CHARM.get(),
+                ModItems.BUCKLER.get(),
+                ModItems.PADDED_EARMUFFS.get());
 
         // Signature Ogre equipment belongs in the main Kings and Monsters tab.
         add(items,
@@ -101,6 +116,7 @@ public final class ContentDisplayOrder {
 
         // Creatures: Bog wildlife first, then the Ogre ranks from common to boss.
         add(items,
+                ModBlocks.BOG_TOAD_EGG_ITEM.get(),
                 ModItems.BOG_TOAD_SPAWN_EGG.get(),
                 ModItems.BOG_POLE_SPAWN_EGG.get(),
                 ModItems.MUDSNOUT_BOAR_SPAWN_EGG.get(),
@@ -121,38 +137,10 @@ public final class ContentDisplayOrder {
         return List.copyOf(items);
     }
 
-    public static List<ItemStack> artifactCreativeItems() {
-        List<ItemStack> items = new ArrayList<>();
-        // Wearable curios, charms, wards, and compact Ogre relics.
-        add(items,
-                ModItems.BOG_EYE_CHARM.get(),
-                ModItems.OGREBLOOD_TOTEM.get(),
-                ModItems.WARCALLER_BELL.get(),
-                ModItems.RATTLEBONE_RING.get(),
-                ModItems.OGRE_TOOTH_NECKLACE.get(),
-                ModItems.BRUTE_HEART.get(),
-                ModItems.BOG_IRON_BAND.get(),
-                ModItems.BOGFUME_CHARM.get(),
-                ModItems.BUCKLER.get(),
-                ModItems.PADDED_EARMUFFS.get());
-        return List.copyOf(items);
-    }
-
     public static List<ItemStack> jeiItems() {
-        List<ItemStack> items = new ArrayList<>(mainCreativeItems());
+        List<ItemStack> items = new ArrayList<>(ogreCreativeItems());
         items.removeIf(stack -> stack.is(ModItems.CREATIVE_DESTROYER.get()));
-
-        // Keep relics ahead of banners and spawn eggs in JEI's single continuous list.
-        int firstBanner = indexOf(items, ModItems.OGRE_BRUTE_BANNER.get());
-        items.addAll(firstBanner, artifactCreativeItems());
         return List.copyOf(items);
-    }
-
-    private static int indexOf(List<ItemStack> items, ItemLike item) {
-        for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).is(item.asItem())) return i;
-        }
-        return items.size();
     }
 
     private static void add(List<ItemStack> output, ItemLike... items) {

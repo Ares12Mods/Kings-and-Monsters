@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [ { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" }, { "item": "kingsandmonsters:bog_iron_nugget" } ],
+  "result": { "count": 1, "id": "kingsandmonsters:bog_iron" }
+}

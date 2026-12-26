@@ -28,6 +28,29 @@ public final class ModEnchantmentEffects {
         return stack.getEnchantmentLevel(enchantment);
     }
 
+    private static void applyThickhide(LivingIncomingDamageEvent event) {
+        var source = event.getSource();
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ENCHANTMENTS)
+                || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        // A hide turns blows, not flames: only attacks by a creature count, never fire or explosions.
+        if (!(source.getEntity() instanceof LivingEntity)
+                || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)
+                || source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+            return;
+        }
+        LivingEntity wearer = event.getEntity();
+        int levels = 0;
+        for (ItemStack armor : wearer.getArmorSlots()) {
+            levels += level(wearer.level(), armor, ModEnchantments.THICKHIDE);
+        }
+        float cut = ThickhideRules.reduction(levels, event.getAmount());
+        if (cut > 0.0F) {
+            event.setAmount(event.getAmount() - cut);
+        }
+    }
+
     public static float heavyThrowDamage(float baseDamage, int level) {
         return baseDamage + (float) (Config.HEAVY_THROW_DAMAGE_PER_LEVEL.get() * level);
     }
@@ -42,6 +65,7 @@ public final class ModEnchantmentEffects {
     }
 
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        applyThickhide(event);
         Entity sourceEntity = event.getSource().getEntity();
         if (!(sourceEntity instanceof Player attacker) || event.getSource().getDirectEntity() != attacker) {
             return;

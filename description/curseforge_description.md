@@ -6,7 +6,7 @@ I’m excited to bring you the **Ogre Tribe**, the first complete faction in Kin
 
 [![Discord](https://media.forgecdn.net/attachments/description/1585531/description_ce4ae1be-6aa5-4f99-bf03-626c1768a8ac.png)](https://discord.gg/3zuhEAFqYg)  [![Patreon](https://media.forgecdn.net/attachments/description/1585531/description_6814baa4-f59f-40f6-aa24-b8a88468af54.png)](https://www.patreon.com/c/Ares12mods)  [![Modrinth](https://media.forgecdn.net/attachments/description/1585531/description_549a48db-35f1-4183-a088-58e44d0d3312.png)](https://modrinth.com/mod/kings-and-monsters)
 
-_Minecraft 1.21.1 (NeoForge) and 1.20.1 (Forge) • Multiplayer compatible_
+_Minecraft 1.21.1 (NeoForge) • Multiplayer compatible • Forge 1.20.1 stays on version 2.1.0_
 
 <p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_fe1526db-f20f-4049-817e-8de317aad3b0.png" alt=""></p>
 
@@ -26,7 +26,7 @@ The Tribe has two moods toward you. **Anger** is shared by the whole Tribe and r
 
 ![](https://media.forgecdn.net/attachments/description/1585531/description_c94a4b36-e8a6-4d56-8983-b7208f81d0e3.png)
 
-**Gold Coin** — The Tribe’s tribute. Give coins to the King, a Captain or the Merchant for favor, or hold one out to an Ogre to pass unharmed for a while.
+**Bog Iron Coin** — The Tribe’s currency. Hold one out to an Ogre to buy fifteen minutes of safe passage and a little favor, or spend it at the Merchant and the King.
 
 ![](https://media.forgecdn.net/attachments/description/1585531/description_0b8e21e9-86fb-4846-8e15-215dee9abe54.png)
 
@@ -34,21 +34,26 @@ The Tribe has two moods toward you. **Anger** is shared by the whole Tribe and r
 
 ![](https://media.forgecdn.net/attachments/description/1585531/description_4aefc5cd-9d9f-4ca5-b528-dca43a73e033.png)
 
-**King’s Tribute Bundle** — A sealed bundle of tribute from the Merchant. It opens exactly once.
+**King’s Tribute Bundle** — A sealed bundle of tribute from the Merchant. Offer it unopened to the King for favor, or open it yourself. It opens exactly once.
 
 *   **Quests** — Captains hand out small errands, the King wants harder hunts, and he always keeps one big job among his offers: an Elder Guardian, the Warden, the Wither, Ravagers or Ghast tears. Quests pay favor, experience, coins and, for the hard ones, teeth.
 *   **The price of a fight** — A stray hit costs a little favor and only the Ogre you struck fights back. Hurt that Ogre badly, though, and it fights you to the death. Every kill costs 5 favor, and a second kill within five minutes turns the whole Tribe against you.
 *   **Your warband** — The Ogres you summon keep the peace while you are on good terms with the Tribe.
+*   **Theft** — You may look inside the Tribe’s chests, but take from them and your peace is over.
 
 <p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_fe1526db-f20f-4049-817e-8de317aad3b0.png" alt=""></p>
 
 ## The Ogre Merchant
 
-A coward, a professional, and, when properly paid, a remarkable source of useful contraband. He wanders with an escort whose strength reflects tribal anger and stays about 40 minutes. Threaten him and the escort turns on you; trade with him for food, tools, relics, storage and rare Ogre goods.
+A coward, a professional, and, when properly paid, a remarkable source of useful contraband. He wanders with an escort whose strength reflects tribal anger and stays about 60 minutes. Threaten him and the escort turns on you; trade with him for food, tools, relics, storage and rare Ogre goods.
 
 Every Merchant carries one **Fort Map** and always offers the **Ogre Truce**, which trades a Golden Ogre Tooth to reduce the Tribe’s anger. Gold buys practical stock, diamonds buy better merchandise, and Golden Ogre Teeth open the most carefully guarded compartments of his pack.
 
 <p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_0bfa83b9-eaa8-4892-a97d-0edc3bed013e.png" alt=""></p>
+
+## Guilds
+
+Team up with up to four friends. Press **P** to found a guild, name it, pick a colour and invite players. Members can’t hurt each other, have their own chat, and can share quests and hunt them together.
 
 ## The Bog
 
@@ -84,7 +89,7 @@ Ogre **Outposts** are tribal territory built around guarded tribute and one of t
 
 Out on the grass roam giant clay-grey **Mudsnout Boars**. Wild ones keep their distance; win one over with food and you can tame, saddle and ride it. Open the list for the boar, the Trapper’s gear and the Blackhide armor.
 
-<div class="spoiler"><p><strong>Mudsnout Boars, Trapper Gear and Blackhide Armor</strong></p><p><strong>Mudsnout Boar</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_e48b446b-31b5-4afc-90b0-cb19f981193f.png" alt=""></p><p>Boars live in small packs and snort a warning if you crowd them. Leave one alone and it leaves you alone, but cross it and the whole pack charges. Breed tamed boars for speed and health to raise a real war boar that rams through anything in your way. Some Ogres ride them too.</p><hr><p><strong>Boar Calling Horn</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_fd416034-e97e-4652-84c6-af7b075eb185.png" alt=""></p><p>Recalls the nearest loaded tamed Mudsnout Boar you own, with a 20-second cooldown. Repairs with Mudsnout Tusks.</p><hr><p><strong>Bone Club</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_f1d29ba2-425f-4821-9229-179977ef4853.png" alt=""></p><p>A blunt weapon with a Splintering Blow: fully charged hits ignore 20% of armor, and a fully charged falling critical leaves the target Dazed for 6 seconds.</p><hr><p><strong>Trapper’s Knife</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_4872d821-22e0-45de-a578-52e88ce8f878.png" alt=""></p><p>Hits slow the target, keep it from jumping and apply Bleeding.</p><hr><p><strong>Bogjaw Trap</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_e4108c4e-4c3d-425d-886e-38862d5c9669.png" alt=""></p><p>The Trapper’s iron jaws. Set it down or throw it. It snaps shut on anything that is not an Ogre, with a heavy bite and about 2.5 seconds pinned in place.</p><hr><p><strong>Blackhide Armor</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_184f1d75-d3ff-44ed-83a8-2b4a7fbef356.png" alt=""></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_9f8df9f6-45b7-47f1-ac50-25dcdd05c82c.png" alt=""></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_f1f26563-edbe-4c5a-b85e-4400a600d0d5.png" alt=""></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_f6a40dfe-2a8a-4ba2-85c8-76e939191ef4.png" alt=""></p><p>Made from boar hide, with a little projectile deflection on every piece. The full set builds momentum while you sprint, up to 25% more speed, then unlocks <strong>Hog Charge</strong>: ram through up to two enemies for 4 damage each, or strike a foe mid-charge to launch them. Afterwards you are Winded for 3 seconds.</p></div>
+<div class="spoiler"><p><strong>Mudsnout Boars, Trapper Gear and Blackhide Armor</strong></p><p><strong>Mudsnout Boar</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_e48b446b-31b5-4afc-90b0-cb19f981193f.png" alt=""></p><p>Boars live in small packs and snort a warning if you crowd them. Leave one alone and it leaves you alone, but cross it and the whole pack charges. Breed tamed boars for speed and health to raise a real war boar that rams through anything in your way, and fit it with Iron Trotter Shoes to climb two-block ledges and cross powder snow. Some Ogres ride them too.</p><hr><p><strong>Boar Calling Horn</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_fd416034-e97e-4652-84c6-af7b075eb185.png" alt=""></p><p>Recalls your tamed Mudsnout Boar from any distance, with a 20-second cooldown. Repairs with Mudsnout Tusks.</p><hr><p><strong>Bone Club</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_f1d29ba2-425f-4821-9229-179977ef4853.png" alt=""></p><p>A blunt weapon with a Splintering Blow: fully charged hits ignore 20% of armor, and a fully charged falling critical leaves the target Dazed for 6 seconds.</p><hr><p><strong>Trapper’s Knife</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_4872d821-22e0-45de-a578-52e88ce8f878.png" alt=""></p><p>Hits slow the target, keep it from jumping and apply Bleeding.</p><hr><p><strong>Bogjaw Trap</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_e4108c4e-4c3d-425d-886e-38862d5c9669.png" alt=""></p><p>The Trapper’s iron jaws. Set it down or throw it. It snaps shut on anything that is not an Ogre, with a heavy bite and about 2.5 seconds pinned in place.</p><hr><p><strong>Blackhide Armor</strong></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_184f1d75-d3ff-44ed-83a8-2b4a7fbef356.png" alt=""></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_9f8df9f6-45b7-47f1-ac50-25dcdd05c82c.png" alt=""></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_f1f26563-edbe-4c5a-b85e-4400a600d0d5.png" alt=""></p><p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_f6a40dfe-2a8a-4ba2-85c8-76e939191ef4.png" alt=""></p><p>Made from boar hide, with a little projectile deflection on every piece. The full set builds momentum while you sprint, up to 25% more speed, then unlocks <strong>Hog Charge</strong>: ram through up to two enemies for 4 damage each, or strike a foe mid-charge to launch them. Afterwards you are Winded for 3 seconds.</p></div>
 
 <p style="text-align:center"><img src="https://media.forgecdn.net/attachments/description/1585531/description_0bfa83b9-eaa8-4892-a97d-0edc3bed013e.png" alt=""></p>
 
@@ -118,7 +123,7 @@ Ogres carry trophies shaped by their fighting styles, while the Merchant and the
 
 Fort Maps lead to the **Ogre King’s Fort**: a fortified royal settlement of guards, tribute, trials, towers and workshops. Its **Royal Defence** calls elite Ogre encounters built around Grunt Captains, Mages and Brutes, and facing them first makes the King easier. On Forge 1.20.1 the trials use ordinary spawners and begin when you come close.
 
-At the heart waits the Ogre King, a multi-stage boss fight with a new boss track by Soul. Defeating him completes **Usurped**, breaks his claim over the world’s Bog Iron and leaves equipment worthy of a new ruler. If the Tribe trusts you, you can also trade with him, ask for a fair duel, or take the crown and call warbands to fight at your side.
+At the heart waits the Ogre King, a multi-stage boss fight with a new boss track by Soul. Defeating him completes **Usurped**, breaks his claim over the world’s Bog Iron and leaves equipment worthy of a new ruler. If the Tribe trusts you, you can also trade with him for gear and the Tribe’s own enchantments, ask for a fair duel, or take the crown and call warbands to fight at your side.
 
 ![](https://media.forgecdn.net/attachments/description/1585531/description_5a5237c6-43ce-478f-9d78-69fd5a4103a1.png)
 
@@ -142,7 +147,7 @@ An in-game Patchouli Compendium covers every mob, weapon, tool, item, structure,
 
 **Forge 1.20.1:** Minecraft 1.20.1, Forge 47.4 or newer, Java 17
 
-**Required (both versions):** GeckoLib (4.8 or newer on 1.20.1), Curios API (5.14 or newer on 1.20.1)
+**Required:** GeckoLib (4.8 or newer on 1.20.1), Curios API (5.14 or newer on 1.20.1)
 
 **Optional:** Patchouli (in-game compendium), Better Combat, Just Enough Items (JEI), Jade. NeoForge 1.21.1 only: AppleSkin, Boss Checklist, Iron’s Spells ’n Spellbooks, RPG Series and Wildscapes.
 

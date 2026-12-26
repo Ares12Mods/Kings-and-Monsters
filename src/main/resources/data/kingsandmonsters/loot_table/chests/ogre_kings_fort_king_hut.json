@@ -1,6 +1,8 @@
 {
   "type": "minecraft:chest",
   "pools": [
+    { "rolls": 1, "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
+      "entries": [{ "type": "minecraft:loot_table", "value": "kingsandmonsters:gameplay/ogre_enchanted_book" }] },
     {
       "rolls": 1,
       "entries": [

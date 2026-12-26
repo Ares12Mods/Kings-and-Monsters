@@ -18,7 +18,7 @@
           "name": "minecraft:enchanted_book",
           "functions": [
             {
-              "function": "minecraft:enchant_randomly"
+              "function": "minecraft:enchant_randomly", "options": "#kingsandmonsters:ogre_chest_books"
             }
           ]
         }

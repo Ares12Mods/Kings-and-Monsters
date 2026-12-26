@@ -193,8 +193,9 @@ public final class BogToadContentEvents {
         LivingEntity target = event.getEntity();
         if (EffectImmunityRules.rejectsBogrot(target)) return;
         var existing = target.getEffect(ModMobEffects.BOGROT);
-        boolean critical = attacker.getPersistentData().getInt(CRIT_TARGET) == target.getId()
-                && attacker.getPersistentData().getLong(CRIT_TICK) == attacker.level().getGameTime();
+        boolean critical = (attacker.getPersistentData().getInt(CRIT_TARGET) == target.getId()
+                && attacker.getPersistentData().getLong(CRIT_TICK) == attacker.level().getGameTime())
+                || CriticalStrikeCompat.isCritical(event.getSource());
         long now = attacker.level().getGameTime();
         String progressKey = "kingsandmonsters.bogfang_progress_" + attacker.getUUID();
         if (existing == null) target.getPersistentData().remove(progressKey);

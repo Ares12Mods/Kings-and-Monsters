@@ -1,7 +1,7 @@
 {
   "parent": "kingsandmonsters:boars/hog_wild",
   "display": {
-    "icon": { "id": "kingsandmonsters:bone_club" },
+    "icon": { "id": "kingsandmonsters:mudsnout_tusk" },
     "title": { "translate": "advancement.kingsandmonsters.ramming_speed.title" },
     "description": { "translate": "advancement.kingsandmonsters.ramming_speed.description" },
     "frame": "goal",

@@ -1,7 +1,7 @@
 {
   "parent": "kingsandmonsters:tribute/royal_patronage",
   "display": {
-    "icon": { "id": "kingsandmonsters:ogre_kings_crown" },
+    "icon": { "id": "minecraft:iron_sword" },
     "title": { "translate": "advancement.kingsandmonsters.fair_fight.title" },
     "description": { "translate": "advancement.kingsandmonsters.fair_fight.description" },
     "frame": "goal",

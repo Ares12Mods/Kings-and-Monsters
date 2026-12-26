@@ -61,6 +61,8 @@ public final class OgreKingsFortStructure extends Structure {
     private static final BlockPos BRUTE_TRIAL_LOCAL_POS = new BlockPos(31, 4, 90);
     private static final BlockPos GRUNT_TRIAL_LOCAL_POS = new BlockPos(12, 3, 65);
     private static final List<FortResidentMarker> FORT_RESIDENT_MARKERS = List.of(
+            new FortResidentMarker("gate_guard_1", ENTRANCE_LOCAL_POS.offset(3, 0, -2), ModEntities.OGRE_GUARD, 5, false),
+            new FortResidentMarker("gate_guard_2", ENTRANCE_LOCAL_POS.offset(3, 0, 2), ModEntities.OGRE_GUARD, 5, false),
             // The royal Guards patrol separate sections of the compound. Broad homes keep
             // them roaming through the fort instead of clustering around the throne brazier.
             new FortResidentMarker("throne_guard_1", new BlockPos(34, 3, 48), ModEntities.OGRE_GUARD, 30, true),

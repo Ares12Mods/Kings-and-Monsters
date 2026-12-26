@@ -53,5 +53,10 @@ public final class CompendiumGrant {
             }
         }
         player.getPersistentData().putBoolean(GIVEN_TAG, true);
+        // The advancement is saved with the player's advancement file, so it still marks them as given
+        // when the persistent-data tag is lost (a server restore, a respawn, a player-data migration).
+        if (legacy != null) {
+            player.getAdvancements().award(legacy, "first_tick");
+        }
     }
 }

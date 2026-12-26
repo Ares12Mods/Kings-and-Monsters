@@ -1,7 +1,7 @@
 {
   "parent": "kingsandmonsters:tribute/first_tribute",
   "display": {
-    "icon": { "id": "kingsandmonsters:gold_coin" },
+    "icon": { "id": "kingsandmonsters:kings_tribute_bundle" },
     "title": { "translate": "advancement.kingsandmonsters.hired_hand.title" },
     "description": { "translate": "advancement.kingsandmonsters.hired_hand.description" },
     "frame": "task",

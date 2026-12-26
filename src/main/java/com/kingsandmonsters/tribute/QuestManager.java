@@ -152,6 +152,7 @@ public final class QuestManager {
             data.setQuest(player.getUUID(), new TributeSavedData.QuestRecord(
                     quest.ordinal(), 0,
                     record.cooldownUntil(), record.completed()));
+            QuestInvites.offer(player, quest);
             return true;
         }
         if (action == ACCEPT && view.state() == OFFER) {
@@ -166,20 +167,31 @@ public final class QuestManager {
             if (isDelivery(quest) && !takeItems(player, quest)) {
                 return true;
             }
+            int sharers = data.questPartners(player.getUUID()) + 1;
             data.setQuest(player.getUUID(), new TributeSavedData.QuestRecord(
                     -1, 0, level.getGameTime() + COOLDOWN_TICKS, record.completed() + 1));
             data.lockQuest(player.getUUID(), quest.ordinal(),
                     level.getGameTime() + (quest.isKingQuest() ? KING_QUEST_LOCKOUT_TICKS : QUEST_LOCKOUT_TICKS));
-            complete(player, quest);
+            complete(player, quest, sharers);
             return true;
         }
         return false;
     }
 
-    private static void complete(ServerPlayer player, OgreQuest quest) {
+    /** XP and favor are everyone's own; teeth and coins are split between those who shared the hunt. */
+    static int share(int count, int sharers) {
+        return (count + sharers - 1) / sharers;
+    }
+
+    private static void complete(ServerPlayer player, OgreQuest quest, int sharers) {
+        if (sharers > 1 && !quest.bonuses().isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.kingsandmonsters.errand_split", sharers)
+                    .withStyle(ChatFormatting.GRAY));
+        }
         player.giveExperiencePoints(quest.reward() * XP_PER_FAVOR);
         TributeManager.addFavor(player.serverLevel(), player, quest.reward());
         for (ItemStack bonus : quest.bonuses()) {
+            bonus.setCount(share(bonus.getCount(), sharers));
             player.sendSystemMessage(Component.translatable(
                     "message.kingsandmonsters.errand_bonus", bonus.getCount(), bonus.getHoverName())
                     .withStyle(ChatFormatting.GOLD));
@@ -196,23 +208,44 @@ public final class QuestManager {
    /** Counts a kill toward whatever hunting errand the killer is on. */
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getSource().getEntity() instanceof ServerPlayer player && !(event.getEntity() instanceof Player)) {
-            onKill(player, event.getEntity());
+            List<ServerPlayer> counted = new ArrayList<>();
+            if (onKill(player, event.getEntity())) {
+                counted.add(player);
+            }
+            // Guild members hunting nearby get the same kill on their own quest.
+            for (ServerPlayer member : com.kingsandmonsters.guild.Guilds.nearby(player)) {
+                if (com.kingsandmonsters.guild.Guilds.hasHit(member, event.getEntity())
+                        && onKill(member, event.getEntity())) {
+                    counted.add(member);
+                }
+            }
+            // Everyone this kill counted for is now sharing the hunt, and will split its teeth and coins.
+            TributeSavedData data = TributeManager.playerData(player.serverLevel());
+            for (ServerPlayer one : counted) {
+                for (ServerPlayer other : counted) {
+                    if (one != other) {
+                        data.addQuestPartner(one.getUUID(), other.getUUID());
+                    }
+                }
+            }
         }
     }
 
-    private static void onKill(ServerPlayer player, LivingEntity victim) {
+    /** Whether the kill moved this player's hunt along. */
+    private static boolean onKill(ServerPlayer player, LivingEntity victim) {
         TributeSavedData data = TributeManager.playerData(player.serverLevel());
         TributeSavedData.QuestRecord record = data.getQuest(player.getUUID());
         OgreQuest quest = OgreQuest.byOrdinal(record.quest());
         if (quest == null || quest.kind() != OgreQuest.Kind.CULL || !quest.isPrey(victim)
                 || record.progress() >= quest.target()) {
-            return;
+            return false;
         }
         int progress = record.progress() + 1;
         data.setQuest(player.getUUID(), new TributeSavedData.QuestRecord(
                 record.quest(), progress, record.cooldownUntil(), record.completed()));
         player.displayClientMessage(Component.translatable("quest.kingsandmonsters." + quest.id() + ".goal")
                 .append(" " + progress + " / " + quest.target()).withStyle(ChatFormatting.GOLD), true);
+        return true;
     }
 
    // --- on-screen tracker ---------------------------------------------------------------------

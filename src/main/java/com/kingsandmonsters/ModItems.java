@@ -87,6 +87,8 @@ public class ModItems {
     public static final DeferredItem<Item> BOG_IRON_INGOT = ITEMS.register("bog_iron",
             () -> new Item(new Item.Properties()));
 
+    public static final DeferredItem<Item> BOG_IRON_NUGGET = ITEMS.registerSimpleItem("bog_iron_nugget");
+
     public static final DeferredItem<Item> RAW_BOG_IRON = ITEMS.register("raw_bog_iron",
             () -> new Item(new Item.Properties()));
 
@@ -128,6 +130,16 @@ public class ModItems {
     public static final DeferredItem<BoneBrothItem> BONE_BROTH = ITEMS.register("bone_broth",
             () -> new BoneBrothItem(new Item.Properties().stacksTo(1)
                     .food(new FoodProperties.Builder().nutrition(8).saturationModifier(0.8F).alwaysEdible().build())));
+    /** Fitted in a tame Mudsnout's second gear slot; lets it walk up two-block ledges. */
+    public static final DeferredItem<Item> IRON_TROTTER_SHOES = ITEMS.register("iron_trotter_shoes",
+            () -> new Item(new Item.Properties().stacksTo(1)) {
+                // Only a boar can be shod, and a shod one stays on top of powder snow.
+                @Override
+                public boolean canWalkOnPowderedSnow(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity wearer) {
+                    return wearer instanceof com.kingsandmonsters.entity.MudsnoutBoar;
+                }
+            });
+
     public static final DeferredItem<BoarCallingHornItem> BOAR_CALLING_HORN = ITEMS.register("boar_calling_horn",
             () -> new BoarCallingHornItem(new Item.Properties().durability(64)));
     public static final DeferredItem<SkinningKnifeItem> SKINNING_KNIFE = ITEMS.register("skinning_knife",
@@ -230,9 +242,13 @@ public class ModItems {
         builder.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(
                 ResourceLocation.fromNamespaceAndPath(KingsAndMonsters.MODID, "brute_heart_knockback_res"),
                 0.2, AttributeModifier.Operation.ADD_VALUE));
+        builder.put(Attributes.SCALE, new AttributeModifier(
+                ResourceLocation.fromNamespaceAndPath(KingsAndMonsters.MODID, "brute_heart_scale"),
+                0.05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         return new CurioItem(new Item.Properties().stacksTo(1), builder.build(), curioTooltip("Charm",
                 Component.literal("+2 Max Hearts").withStyle(ChatFormatting.BLUE),
-                Component.literal("+20% Knockback Resistance").withStyle(ChatFormatting.BLUE)
+                Component.literal("+20% Knockback Resistance").withStyle(ChatFormatting.BLUE),
+                Component.literal("+5% Size").withStyle(ChatFormatting.BLUE)
         ));
     });
 
@@ -652,8 +668,8 @@ public class ModItems {
             () -> new BogjawTrapItem(new Item.Properties().stacksTo(16)));
 
     // The knife the Trapper draws when hurt. No recipe, no tab: the only way to get one is from him, and it comes worn.
-    public static final DeferredItem<Item> TRAPPER_KNIFE = ITEMS.register("trapper_knife",
-            () -> new Item(new Item.Properties().durability(180)
+    public static final DeferredItem<SkinningKnifeItem> TRAPPER_KNIFE = ITEMS.register("trapper_knife",
+            () -> new SkinningKnifeItem(Tiers.IRON, new Item.Properties().durability(180)
                     .attributes(SwordItem.createAttributes(Tiers.IRON, 3.0F, -1.8F))));
 
     public static final DeferredItem<DeferredSpawnEggItem> OGRE_ARCHER_SPAWN_EGG = ITEMS.register(

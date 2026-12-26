@@ -144,6 +144,7 @@ public class BogToad extends Animal implements GeoEntity {
     private static final int BITE_COOLDOWN_TICKS = 25;
     private static final double BITE_START_SURFACE_GAP = 1.35;
     private static final double BITE_HIT_SURFACE_GAP = 1.65;
+    private static final double LAND_BITE_VERTICAL_GAP = 0.6;
     private static final double WATER_BITE_START_VERTICAL_GAP = 0.55;
     private static final double WATER_BITE_HIT_VERTICAL_GAP = 0.75;
     private static final double IDLE_WANDER_SPEED_MODIFIER = 0.55;
@@ -1080,7 +1081,10 @@ public class BogToad extends Animal implements GeoEntity {
                 Math.max(targetBox.minX - toadBox.maxX, toadBox.minX - targetBox.maxX));
         double gapZ = Math.max(0.0,
                 Math.max(targetBox.minZ - toadBox.maxZ, toadBox.minZ - targetBox.maxZ));
-        return gapX * gapX + gapZ * gapZ <= allowedGap * allowedGap;
+        // A toad on the ground cannot bite someone up a tree or on a roof overhead.
+        double gapY = Math.max(0.0,
+                Math.max(targetBox.minY - toadBox.maxY, toadBox.minY - targetBox.maxY));
+        return gapY <= LAND_BITE_VERTICAL_GAP && gapX * gapX + gapZ * gapZ <= allowedGap * allowedGap;
     }
 
     private boolean isWithinBiteSetupReach(LivingEntity target) {

@@ -171,7 +171,7 @@ public final class Config {
 
         BUILDER.comment("Configure boss stats and attack damage overrides.").push("Boss Config");
         BUILDER.push("Ogre Lord");
-        OGRE_LORD_MAX_HEALTH     = BUILDER.comment("Maximum health.").defineInRange("maxHealth", 400.0, 1.0, 1000.0);
+        OGRE_LORD_MAX_HEALTH     = BUILDER.comment("Maximum health.").defineInRange("maxHealth", 350.0, 1.0, 1000.0);
         OGRE_LORD_ATTACK_DAMAGE  = BUILDER.comment("Base melee damage.").defineInRange("attackDamage", 18.0, 0.0, 100.0);
         OGRE_LORD_MOVEMENT_SPEED = BUILDER.comment("Movement speed.").defineInRange("movementSpeed", 0.30, 0.0, 1.0);
         OGRE_LORD_FOLLOW_RANGE   = BUILDER.comment("How far away it can notice targets.").defineInRange("followRange", 34.0, 1.0, 128.0);

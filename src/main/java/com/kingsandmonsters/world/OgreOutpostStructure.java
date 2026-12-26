@@ -23,6 +23,7 @@ import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
@@ -224,30 +225,69 @@ public class OgreOutpostStructure extends Structure {
                 poolAliases, dimensionPadding, liquidSettings
         );
         Optional<GenerationStub> stubOpt = delegate.findGenerationPoint(context);
-        if (swamp || stubOpt.isEmpty()) {
+        if (stubOpt.isEmpty()) {
             return stubOpt;
         }
 
-        GenerationStub stub = stubOpt.get();
-        StructurePiecesBuilder piecesBuilder = stub.getPiecesBuilder();
-        alignPlainsToFootprintMedian(context, piecesBuilder);
-        return Optional.of(new GenerationStub(stub.position(), Either.right(piecesBuilder)));
+        StructurePiecesBuilder piecesBuilder = stubOpt.get().getPiecesBuilder();
+        BlockPos position = centerOnChunk(context, piecesBuilder, stubOpt.get().position());
+        if (swamp && !isSuitableSwampFootprint(context, piecesBuilder.build().calculateBoundingBox())) {
+            return Optional.empty();
+        }
+        // The template's bottom layer is its own ground, so it replaces the top block instead of sitting on it.
+        alignToFootprintMedian(context, piecesBuilder, 0, -1);
+        return Optional.of(new GenerationStub(position, Either.right(piecesBuilder)));
     }
 
     /**
-     * Vanilla projects this rigid pool from one start-column height. Once the
-     * candidate and template variant already exist, replace only that vertical
-     * anchor with the median of a sparse 5x5 sample across the actual rotated
-     * footprint. This never rejects or relocates a candidate horizontally.
+     * A jigsaw start grows out from the chunk corner in whichever direction it was turned, so half of
+     * it could lie on ground no site check had looked at. Moves the pieces so the footprint is centred
+     * on the chunk, which is what the checks sample around.
+     *
+     * @return the start position to match
      */
-    private static void alignPlainsToFootprintMedian(
-            GenerationContext context, StructurePiecesBuilder piecesBuilder) {
-        alignToFootprintMedian(context, piecesBuilder, 0, 0);
+    static BlockPos centerOnChunk(GenerationContext context, StructurePiecesBuilder piecesBuilder, BlockPos position) {
+        PiecesContainer pieces = piecesBuilder.build();
+        BoundingBox box = pieces.calculateBoundingBox();
+        ChunkPos chunk = context.chunkPos();
+        int shiftX = chunk.getMiddleBlockX() - (box.minX() + box.maxX()) / 2;
+        int shiftZ = chunk.getMiddleBlockZ() - (box.minZ() + box.maxZ()) / 2;
+        for (StructurePiece piece : pieces.pieces()) {
+            piece.move(shiftX, 0, shiftZ);
+        }
+        return new BlockPos(chunk.getMiddleBlockX(), position.getY(), chunk.getMiddleBlockZ());
+    }
+
+    private static final int SWAMP_MAX_VARIATION = 7;
+    private static final int SWAMP_MAX_WATER_DEPTH = 4;
+
+    /** Swamps are wet by nature, so only hills and deep water under the build itself rule a site out. */
+    private static boolean isSuitableSwampFootprint(GenerationContext context, BoundingBox box) {
+        int minimum = Integer.MAX_VALUE;
+        int maximum = Integer.MIN_VALUE;
+        for (int sampleX = 0; sampleX < 5; sampleX++) {
+            int x = sampleCoordinate(box.minX(), box.maxX(), sampleX);
+            for (int sampleZ = 0; sampleZ < 5; sampleZ++) {
+                int z = sampleCoordinate(box.minZ(), box.maxZ(), sampleZ);
+                int ground = context.chunkGenerator().getFirstFreeHeight(
+                        x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
+                int surface = context.chunkGenerator().getFirstFreeHeight(
+                        x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
+                minimum = Math.min(minimum, ground);
+                maximum = Math.max(maximum, ground);
+                if (surface - ground > SWAMP_MAX_WATER_DEPTH || maximum - minimum > SWAMP_MAX_VARIATION) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
-     * Same median anchor, for templates whose ground layer isn't at template y=0. {@code groundY} is
-     * the template-local layer that should land on the sampled ground, {@code lift} raises it further.
+     * Vanilla projects a rigid pool from one start-column height. This replaces that vertical anchor
+     * with the median of a sparse 5x5 sample across the actual rotated footprint.
+     *
+     * <p>{@code groundY} is the template-local layer that should land on the sampled ground, {@code lift} raises it further.
      */
     static void alignToFootprintMedian(
             GenerationContext context, StructurePiecesBuilder piecesBuilder, int groundY, int lift) {

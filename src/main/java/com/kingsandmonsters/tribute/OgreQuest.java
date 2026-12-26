@@ -148,11 +148,13 @@ public enum OgreQuest {
 
     public static OgreQuest byOrdinal(int ordinal) {
         OgreQuest[] all = values();
-        return ordinal >= 0 && ordinal < all.length ? all[ordinal] : null;
+        return ordinal >= 0 && ordinal < all.length && all[ordinal] != ILLUSIONERS ? all[ordinal] : null;
     }
 
     public static List<OgreQuest> pool(boolean king, boolean outpostCaptain, boolean swampOutpost) {
         return Arrays.stream(values()).filter(quest -> {
+            // Never offered: illusioners don't spawn in the game. The constant stays because errands are saved by position.
+            if (quest == ILLUSIONERS) return false;
             if (quest.king != king) return false;
             if (king) return true;
             if (quest == TOAD_HUNT) return outpostCaptain && swampOutpost;

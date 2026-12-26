@@ -36,7 +36,17 @@ public final class BleedingEffect extends MobEffect {
                     instanceof LivingEntity cause && cause.isAlive() && cause != entity) {
                 wound = new DamageSource(wound.typeHolder(), null, cause);
             }
-            entity.hurt(wound, severity.damagePerTick);
+            // Absorption hearts take the wound first, like any other damage.
+            float damage = severity.damagePerTick;
+            float absorption = entity.getAbsorptionAmount();
+            if (absorption > 0.0F) {
+                float absorbed = Math.min(absorption, damage);
+                entity.setAbsorptionAmount(absorption - absorbed);
+                damage -= absorbed;
+            }
+            if (damage > 0.0F) {
+                entity.hurt(wound, damage);
+            }
         }
         return true;
     }

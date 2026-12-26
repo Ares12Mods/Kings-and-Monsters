@@ -1,11 +1,25 @@
 {
-  "name": "The Ogre King",
-  "category": "kingsandmonsters:throne",
-  "icon": "kingsandmonsters:ogre_kings_crown",
-  "priority": true,
-  "pages": [
-    { "type": "patchouli:text", "text": "At the heart of the Fort waits the ruler who claims every camp, patrol, and buried vein of Bog Iron.$(br2)The Ogre King is not merely a larger Grunt. Expect royal commands, violent control of space, and defenders who still recognize his authority. Learn the fight by surviving it; this book will not list every surprise." },
-    { "type": "patchouli:entity", "entity": "kingsandmonsters:ogre_lord", "scale": 0.85, "offset": 0.0, "rotate": true, "text": "Defeating the King completes $(italic)Usurped$() and changes what the bog will surrender." },
-    { "type": "patchouli:relations", "entries": ["kingsandmonsters:territory/ogre_fort", "kingsandmonsters:throne/royal_spoils", "kingsandmonsters:bog_iron/working_bog_iron"], "text": "A fallen King leaves more than an empty chair." }
-  ]
+  "category" : "kingsandmonsters:throne",
+  "icon" : "kingsandmonsters:ogre_kings_crown",
+  "name" : "The Ogre King",
+  "pages" : [
+    {
+      "entity" : "kingsandmonsters:ogre_lord",
+      "offset" : 0,
+      "scale" : 0.85,
+      "text" : "Ruler of the Ogre Tribe. Found in his Fort.",
+      "type" : "patchouli:entity"
+    },
+    {
+      "text" : "$(li)Crushing slams leave you $(thing)Dazed$().$(li)Commands defenders to his side.$(li)Bring food, armor and room to move.$(br2)Beating him unlocks Bog Iron.",
+      "title" : "The Fight",
+      "type" : "patchouli:text"
+    },
+    {
+      "text" : "$(li)His Crown and Club$(li)Bog Iron Coins and Golden Ogre Teeth$(li)Diamonds, gold, emeralds$(li)Golden apples",
+      "title" : "Drops",
+      "type" : "patchouli:text"
+    }
+  ],
+  "priority" : true
 }

@@ -1,5 +1,6 @@
 package com.kingsandmonsters.menu;
 
+import com.kingsandmonsters.ModItems;
 import com.kingsandmonsters.ModMenus;
 import com.kingsandmonsters.entity.MudsnoutBoar;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -12,9 +13,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** The horse screen with the armor slot taken out: a boar only wears a saddle. */
+/** The horse screen with a saddle slot and, under it, one for trotter shoes. */
 public class MudsnoutBoarMenu extends AbstractContainerMenu {
-    private final Container saddleSlot;
+    private static final int BOAR_SLOTS = 2;
+
+    private final Container gear;
     private final MudsnoutBoar boar;
 
     public MudsnoutBoarMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
@@ -24,10 +27,10 @@ public class MudsnoutBoarMenu extends AbstractContainerMenu {
     public MudsnoutBoarMenu(int containerId, Inventory inventory, MudsnoutBoar boar) {
         super(ModMenus.MUDSNOUT_BOAR.get(), containerId);
         this.boar = boar;
-        this.saddleSlot = boar == null ? new SimpleContainer(1) : boar.getSaddleSlot();
-        saddleSlot.startOpen(inventory.player);
+        this.gear = boar == null ? new SimpleContainer(BOAR_SLOTS) : boar.getGear();
+        gear.startOpen(inventory.player);
 
-        addSlot(new Slot(saddleSlot, 0, 8, 18) {
+        addSlot(new Slot(gear, MudsnoutBoar.SADDLE_SLOT, 8, 18) {
             @Override
             public void set(ItemStack stack) {
                 boolean equipping = !hasItem() && stack.is(Items.SADDLE);
@@ -41,6 +44,27 @@ public class MudsnoutBoarMenu extends AbstractContainerMenu {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(Items.SADDLE) && !hasItem();
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
+        });
+
+        addSlot(new Slot(gear, MudsnoutBoar.SHOE_SLOT, 8, 36) {
+            @Override
+            public void set(ItemStack stack) {
+                boolean equipping = !hasItem() && stack.is(ModItems.IRON_TROTTER_SHOES.get());
+                super.set(stack);
+                if (equipping && boar != null) {
+                    boar.playShoeEquipSound();
+                }
+            }
+
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(ModItems.IRON_TROTTER_SHOES.get()) && !hasItem();
             }
 
             @Override
@@ -74,11 +98,11 @@ public class MudsnoutBoarMenu extends AbstractContainerMenu {
         ItemStack original = slot.getItem();
         ItemStack copy = original.copy();
 
-        if (index == 0) {
-            if (!moveItemStackTo(original, 1, slots.size(), true)) {
+        if (index < BOAR_SLOTS) {
+            if (!moveItemStackTo(original, BOAR_SLOTS, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!(original.is(Items.SADDLE) && moveItemStackTo(original, 0, 1, false))) {
+        } else if (!moveItemStackTo(original, 0, BOAR_SLOTS, false)) {
             // Everything else has nowhere to go but the inventory and hotbar.
             return ItemStack.EMPTY;
         }
@@ -90,7 +114,7 @@ public class MudsnoutBoarMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        saddleSlot.stopOpen(player);
+        gear.stopOpen(player);
     }
 
     @Override

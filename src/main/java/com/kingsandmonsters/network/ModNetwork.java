@@ -9,6 +9,7 @@ public final class ModNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToClient(GuildStatePayload.TYPE, GuildStatePayload.STREAM_CODEC, GuildStatePayload::handle);
         registrar.playToClient(ScreenShakePayload.TYPE, ScreenShakePayload.STREAM_CODEC, ScreenShakePayload::handle);
         registrar.playToClient(GroundRipplePayload.TYPE, GroundRipplePayload.STREAM_CODEC, GroundRipplePayload::handle);
         registrar.playToClient(AngerHudPayload.TYPE, AngerHudPayload.STREAM_CODEC, AngerHudPayload::handle);
@@ -25,6 +26,8 @@ public final class ModNetwork {
                 KingDialogueActionPayload::handle);
         registrar.playToClient(QuestDialoguePayload.TYPE, QuestDialoguePayload.STREAM_CODEC,
                 QuestDialoguePayload::handle);
+        registrar.playToClient(GuardDialoguePayload.TYPE, GuardDialoguePayload.STREAM_CODEC,
+                GuardDialoguePayload::handle);
         registrar.playToClient(QuestTrackerPayload.TYPE, QuestTrackerPayload.STREAM_CODEC,
                 QuestTrackerPayload::handle);
         registrar.playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC,

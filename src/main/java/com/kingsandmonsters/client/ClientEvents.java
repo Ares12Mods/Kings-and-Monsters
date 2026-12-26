@@ -77,6 +77,7 @@ public class ClientEvents {
 
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(VIEW_ANGER_HUD);
+        event.register(GuildScreen.OPEN_KEY);
         event.register(OPEN_BACKPACK);
         event.register(SUMMON_ARMY);
     }
@@ -163,6 +164,7 @@ public class ClientEvents {
     }
 
     public static void registerClientRuntimeEvents() {
+        NeoForge.EVENT_BUS.addListener(CompendiumOpenSound::onUse);
         NeoForge.EVENT_BUS.addListener(ClientEvents::onClientTick);
         NeoForge.EVENT_BUS.addListener(CinematicDialogueScreen::onRenderHand);
         NeoForge.EVENT_BUS.addListener(CinematicDialogueScreen::onClientTick);

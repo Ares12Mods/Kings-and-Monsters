@@ -53,7 +53,9 @@ public final class MudsnoutBoarModel extends OgreModel<MudsnoutBoar> {
                 boar.isOverlayVisible(), false);
         super.setCustomAnimations(boar, instanceId, animationState);
         // The body bone's animated height is how much the boar's back rises and falls; the rider follows it.
-        getBone("body").ifPresent(body -> boar.setRiderPose(body.getPosY() / 16.0F, body.getRotX(), body.getRotZ()));
+        BoarFootSteps.Pose feet = BoarFootSteps.pose(boar);
+        getBone("body").ifPresent(body -> boar.setRiderPose(body.getPosY() / 16.0F + feet.body(),
+                body.getRotX() + feet.pitch(), body.getRotZ()));
     }
 
     /** The head is locked straight ahead through the paw-the-ground windup and the charge. */
