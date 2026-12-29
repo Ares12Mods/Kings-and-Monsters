@@ -58,9 +58,12 @@ public final class SiteTrees {
         var structures = region.registryAccess().registryOrThrow(Registries.STRUCTURE);
         StructureManager manager = region.getLevel().structureManager().forWorldGenRegion(region);
         int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
+        ChunkPos center = region.getCenter();
         for (int x = chunkX - 1; x <= chunkX + 1; x++) {
             for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
-                if (!region.hasChunk(x, z)) {
+                // Only the generating chunk and its neighbours have structure references ready. Asking one
+                // farther out, as for a tree a mod places from a neighbouring chunk, halts world generation.
+                if (Math.abs(x - center.x) > 1 || Math.abs(z - center.z) > 1) {
                     continue;
                 }
                 for (StructureStart start : manager.startsForStructure(new ChunkPos(x, z), structure -> {
