@@ -300,7 +300,7 @@ public class ModItems {
      * Defense:    Helmet 3 | Chestplate 8 | Leggings 6 | Boots 2
      * Durability: multiplier 35  (diamond uses 33, netherite uses 37)
      */
-    public static final ArmorMaterial BOG_IRON = new ModArmorMaterial("bog_iron", 3, 8, 6, 2, 12,
+    public static final ArmorMaterial BOG_IRON = new ModArmorMaterial("bog_iron", 3, 7, 6, 2, 12,
             SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(BOG_IRON_INGOT.get()), 1.5f, 0.0f);
 
     /** Gold-level protection, 1 armor toughness, and the durability of a Bog Iron helmet. */
@@ -322,17 +322,17 @@ public class ModItems {
     public static final ArmorMaterial BLACKHIDE_ARMOR = new ModArmorMaterial("blackhide", 3, 7, 5, 3, 12,
             SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(BLACKHIDE_LEATHER.get()), 1.0F, 0.0F);
 
-    /** Bogsteel beats Netherite's raw helmet defense, but yields slightly more against heavy hits. */
-    public static final ArmorMaterial BRUTES_HELM_MATERIAL = bogsteelGear("brutes_helm", 4,
+    /** Matches Netherite's helmet defense and toughness. */
+    public static final ArmorMaterial BRUTES_HELM_MATERIAL = bogsteelGear("brutes_helm", 3,
             SoundEvents.ARMOR_EQUIP_IRON);
 
     /** Loincloth: scant cover that mostly leaves the muscle to speak. */
     public static final ArmorMaterial OGRE_LOINCLOTH_MATERIAL = ogreGear("ogre_loincloth", 1, 0.5f, 0.15f,
             SoundEvents.ARMOR_EQUIP_LEATHER);
 
-    /** Bogsteel beats Netherite's raw chest defense, but has slightly less toughness. */
+    /** Matches Netherite's chest defense and toughness; Glancing Blow is its edge. */
     public static final ArmorMaterial BOGSTEEL_CHESTPLATE_MATERIAL = bogsteelGear(
-            "bogsteel_chestplate", 10, SoundEvents.ARMOR_EQUIP_IRON);
+            "bogsteel_chestplate", 8, SoundEvents.ARMOR_EQUIP_IRON);
 
     /**
      * Ogre-purified Bogsteel is unmistakably above player-forged Bog Iron: more defense and twice
