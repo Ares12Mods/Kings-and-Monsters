@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -26,6 +26,8 @@ public final class SiteTrees {
     private static final int MARGIN = 14;
     /** Boar wallows sit among the trees on purpose, so only their own ground is kept clear. */
     private static final int WALLOW_MARGIN = 2;
+    /** How far from the generating chunk structure starts can be read. */
+    private static final int STARTS_REACH = 8;
     /** Tree shapes of other mods that are not vanilla tree features. */
     private static final Set<ResourceLocation> MODDED_TREES = Set.of(
             ResourceLocation.fromNamespaceAndPath("nomansland", "fallen_tree"),
@@ -56,23 +58,19 @@ public final class SiteTrees {
 
     public static boolean isBesideSite(WorldGenRegion region, BlockPos pos) {
         var structures = region.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        StructureManager manager = region.getLevel().structureManager().forWorldGenRegion(region);
-        int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
         ChunkPos center = region.getCenter();
-        for (int x = chunkX - 1; x <= chunkX + 1; x++) {
-            for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
-                // Only the generating chunk and its neighbours have structure references ready. Asking one
-                // farther out, as for a tree a mod places from a neighbouring chunk, halts world generation.
-                if (Math.abs(x - center.x) > 1 || Math.abs(z - center.z) > 1) {
-                    continue;
-                }
-                for (StructureStart start : manager.startsForStructure(new ChunkPos(x, z), structure -> {
-                    ResourceLocation key = structures.getKey(structure);
-                    return key != null && key.getNamespace().equals(KingsAndMonsters.MODID);
-                })) {
+        // Read each site from the chunk it starts in. Those are ready this far out, whereas structure
+        // references are only ready next to the generating chunk, and mods place trees from farther off.
+        for (int x = center.x - STARTS_REACH; x <= center.x + STARTS_REACH; x++) {
+            for (int z = center.z - STARTS_REACH; z <= center.z + STARTS_REACH; z++) {
+                for (var entry : region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getAllStarts().entrySet()) {
+                    ResourceLocation key = structures.getKey(entry.getKey());
+                    StructureStart start = entry.getValue();
+                    if (key == null || !key.getNamespace().equals(KingsAndMonsters.MODID) || !start.isValid()) {
+                        continue;
+                    }
                     BoundingBox box = start.getBoundingBox();
-                    ResourceLocation key = structures.getKey(start.getStructure());
-                    int margin = key != null && key.getPath().equals("mud_wallow") ? WALLOW_MARGIN : MARGIN;
+                    int margin = key.getPath().equals("mud_wallow") ? WALLOW_MARGIN : MARGIN;
                     if (pos.getX() >= box.minX() - margin && pos.getX() <= box.maxX() + margin
                             && pos.getZ() >= box.minZ() - margin && pos.getZ() <= box.maxZ() + margin) {
                         return true;
