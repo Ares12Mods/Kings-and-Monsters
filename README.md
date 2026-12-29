@@ -16,7 +16,8 @@ Current State
 - Animation library: GeckoLib 4.8.4
 - Required dependencies: GeckoLib, Curios, Ares Guilds
 - Optional integrations: Better Combat, JEI, Jade, AppleSkin, Patchouli, Boss Checklist,
-  Iron's Spells 'n Spellbooks, Spell Power (RPG Series) and Wildscapes
+  Iron's Spells 'n Spellbooks, Spell Power (RPG Series), Wildscapes, No Man's Land,
+  Vanilla Backport and Farmer's Delight
 
 Version 2.0 Update
 ------------------
