@@ -2,6 +2,7 @@ package com.kingsandmonsters.compat.backport;
 
 import com.kingsandmonsters.KingsAndMonsters;
 import com.kingsandmonsters.ModItems;
+import java.nio.file.Files;
 import java.util.Set;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.TypedDataComponent;
@@ -13,7 +14,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.core.Holder;
-import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.moddiscovery.ModFileInfo;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 
 /**
@@ -23,6 +25,8 @@ import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 public final class SpearBackportCompat {
     private static final ResourceLocation BACKPORT_SPEAR = ResourceLocation.withDefaultNamespace("iron_spear");
     private static final ResourceLocation LUNGE = ResourceLocation.withDefaultNamespace("lunge");
+    private static final String UTILS =
+            "com/blackgear/vanillabackport/common/registries/enchantment/EnchantmentUtils.class";
     /** The jab only. The held charge stays out, because right-click throws this spear. */
     private static final Set<String> STAB_PARTS = Set.of(
             "piercing_weapon", "attack_range", "minimum_attack_charge", "minimum_attack_range", "swing_animation", "damage_type");
@@ -30,8 +34,14 @@ public final class SpearBackportCompat {
     private SpearBackportCompat() {
     }
 
+    /** Whether that mod is installed in a version that has spears and Lunge; older ones have neither. */
+    public static boolean loaded() {
+        ModFileInfo mod = FMLLoader.getLoadingModList().getModFileById("vanillabackport");
+        return mod != null && Files.exists(mod.getFile().findResource(UTILS.split("/")));
+    }
+
     public static boolean active() {
-        return ModList.get().isLoaded("vanillabackport")
+        return loaded()
                 && !com.kingsandmonsters.item.SpearStab.betterCombatDrivesSpear();
     }
 

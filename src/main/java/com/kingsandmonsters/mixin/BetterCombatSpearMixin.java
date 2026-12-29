@@ -27,7 +27,7 @@ public abstract class BetterCombatSpearMixin {
 
     private static boolean isBackportSpear(ItemStack stack) {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return ModList.get().isLoaded("vanillabackport") && id.getNamespace().equals("minecraft")
+        return com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded() && id.getNamespace().equals("minecraft")
                 && id.getPath().endsWith("_spear");
     }
 }

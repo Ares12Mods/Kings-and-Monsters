@@ -66,7 +66,7 @@ public final class SpearStab {
 
     /** Whether the Hunter's Spear uses this class's stab, or leaves it to Better Combat or Vanilla Backport. */
     public static boolean active() {
-        return !betterCombatDrivesSpear() && !ModList.get().isLoaded("vanillabackport");
+        return !betterCombatDrivesSpear() && !com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded();
     }
 
     private static boolean betterCombat() {
@@ -75,7 +75,7 @@ public final class SpearStab {
 
     /** Vanilla Backport's Lunge when it is installed, so there is only ever one Lunge in a pack. */
     private static ResourceKey<Enchantment> lungeKey() {
-        return ModList.get().isLoaded("vanillabackport") ? BACKPORT_LUNGE : LUNGE;
+        return com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded() ? BACKPORT_LUNGE : LUNGE;
     }
 
     public static boolean isSpear(ItemStack stack) {
@@ -135,7 +135,7 @@ public final class SpearStab {
      */
     public static boolean lungesWithBetterCombat(Player player, ItemStack stack) {
         return betterCombatDrivesSpear() && (isSpear(stack)
-                || (ModList.get().isLoaded("vanillabackport") && lungeLevel(player, stack) > 0));
+                || (com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded() && lungeLevel(player, stack) > 0));
     }
 
     /**
@@ -161,7 +161,7 @@ public final class SpearStab {
     }
 
     private static void anyLunge(ServerPlayer player) {
-        if (ModList.get().isLoaded("vanillabackport")) {
+        if (com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded()) {
             SpearBackportCompat.lunge(player);
         } else {
             lunge(player);

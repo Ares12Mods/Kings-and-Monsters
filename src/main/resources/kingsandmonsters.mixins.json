@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.kingsandmonsters.mixin",
+  "plugin": "com.kingsandmonsters.mixin.KingsMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractCookingRecipeMixin",

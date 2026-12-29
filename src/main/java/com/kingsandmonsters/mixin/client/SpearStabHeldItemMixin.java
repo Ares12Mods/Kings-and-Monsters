@@ -29,7 +29,7 @@ public abstract class SpearStabHeldItemMixin {
         boolean ours = SpearStab.showsStab(player, stack);
         // Vanilla Backport tips the spear itself; its slide comes from a part this spear leaves off.
         boolean slideOnly = !ours && SpearStab.isSpear(stack)
-                && net.neoforged.fml.ModList.get().isLoaded("vanillabackport")
+                && com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded()
                 && !SpearStab.betterCombatDrivesSpear();
         if (!ours && !slideOnly) {
             return;
