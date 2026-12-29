@@ -9,7 +9,7 @@ and an Ogre King to challenge. Version 2.0 adds a swamp, tameable boars and much
 Current State
 -------------
 
-- Kings & Monsters version: 2.2.2
+- Kings & Monsters version: 2.2.3
 - Minecraft: 1.20.1
 - Forge: 47.4.0
 - Java: 17
@@ -25,7 +25,7 @@ Version 2.0 is the biggest update so far. Every ogre was animated again from scr
 with new attacks and sounds, mobs chase in straight lines instead of zigzagging along
 path nodes, and there is a lot of new content around them. The full list is in
 `release-notes/Kings-and-Monsters-2.0.0-Changelog.md`. See the
-[2.2.2 release notes](release-notes/Kings-and-Monsters-2.2.2-Forge-1.20.1-Changelog.md)
+[2.2.3 release notes](release-notes/Kings-and-Monsters-2.2.3-Forge-1.20.1-Changelog.md)
 for the current release.
 
 ### New creatures

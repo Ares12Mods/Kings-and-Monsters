@@ -1,12 +1,14 @@
 package com.kingsandmonsters.compat.backport;
 
 import com.kingsandmonsters.KingsAndMonsters;
+import java.nio.file.Files;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLLoader;
+import net.minecraftforge.fml.loading.moddiscovery.ModFileInfo;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
@@ -15,12 +17,16 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 public final class SpearBackportCompat {
     private static final ResourceLocation LUNGE = new ResourceLocation("minecraft", "lunge");
+    private static final String UTILS =
+            "com/blackgear/vanillabackport/common/level/items/enchantment/EnchantmentUtils.class";
 
     private SpearBackportCompat() {
     }
 
+    /** Whether that mod is installed in a version that has spears and Lunge; older ones have neither. */
     public static boolean loaded() {
-        return ModList.get().isLoaded("vanillabackport");
+        ModFileInfo mod = FMLLoader.getLoadingModList().getModFileById("vanillabackport");
+        return mod != null && Files.exists(mod.getFile().findResource(UTILS.split("/")));
     }
 
     /** That mod's Lunge, or null if it has none. */

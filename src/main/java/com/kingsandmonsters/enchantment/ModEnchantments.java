@@ -77,7 +77,7 @@ public final class ModEnchantments {
     public static final RegistryObject<Enchantment> LUNGE = ENCHANTMENTS.register("lunge",
             () -> new ModEnchantment(Enchantment.Rarity.UNCOMMON, EquipmentSlot.MAINHAND, 3,
                     5, 8, 25, 8, stack -> stack.is(ModItems.HUNTERS_SPEAR.get())
-                            && !net.minecraftforge.fml.ModList.get().isLoaded("vanillabackport")));
+                            && !com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded()));
 
     /** One of the enchantments, described by its costs and what it can go on. */
     private static final class ModEnchantment extends Enchantment {
@@ -107,7 +107,7 @@ public final class ModEnchantments {
         // With Vanilla Backport installed its Lunge is the one to find, so this one stops turning up.
         @Override
         public boolean isDiscoverable() {
-            return this != LUNGE.get() || !net.minecraftforge.fml.ModList.get().isLoaded("vanillabackport");
+            return this != LUNGE.get() || !com.kingsandmonsters.compat.backport.SpearBackportCompat.loaded();
         }
 
         @Override
