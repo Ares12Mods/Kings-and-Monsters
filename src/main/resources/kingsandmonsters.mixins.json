@@ -6,11 +6,20 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "AbstractCookingRecipeMixin",
+    "LivingEntityAttackTickerAccessor",
+    "SpearSwingDurationMixin",
+    "BetterCombatSpearMixin",
+    "VanillaBackportSpearMixin",
     "ShapedRecipeMixin",
-    "ShapelessRecipeMixin"
+    "ShapelessRecipeMixin",
+    "StructureYieldMixin",
+    "SiteTreeMixin"
   ],
   "client": [
-    "client.PatchouliEntityLightingMixin"
+    "client.PatchouliEntityLightingMixin",
+    "client.SpearStabArmMixin",
+    "client.SpearStabHeldItemMixin",
+    "client.SpearStabEquipMixin"
   ],
   "injectors": {
     "defaultRequire": 1

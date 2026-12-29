@@ -23,10 +23,6 @@
     ],
     "exclusion_zones": [
       {
-        "other_set": "kingsandmonsters:ogre_kings_quarry",
-        "chunk_count": 6
-      },
-      {
         "other_set": "kingsandmonsters:ogre_kings_fort",
         "chunk_count": 6
       },

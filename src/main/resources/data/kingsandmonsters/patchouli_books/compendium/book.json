@@ -1,6 +1,6 @@
 {
   "name": "Kings & Monsters",
-  "landing_text": "A weather-stained field guide to ogre territory, dangerous relics, and the crowns waiting beyond the mire.$(br2)Explore carefully. The Ogre Tribe remembers insults longer than it remembers debts.",
+  "landing_text": "A field guide to ogre country, its relics, and the crowns past the bog.$(br2)Watch your step. The Ogre Tribe remembers insults longer than debts.",
   "version": 1,
   "creative_tab": "kingsandmonsters:kings_and_monsters_tab",
   "use_resource_pack": true,

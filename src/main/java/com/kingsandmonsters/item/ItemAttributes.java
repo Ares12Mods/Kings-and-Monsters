@@ -27,8 +27,18 @@ import java.util.function.Supplier;
  * swapped in for whatever the item class would have given it.</p>
  */
 public final class ItemAttributes {
-    public static final UUID BASE_ATTACK_DAMAGE = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
-    public static final UUID BASE_ATTACK_SPEED = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
+    // Vanilla's own objects: the tooltip compares them with ==, so an equal copy shows as a red "-2.6".
+    public static final UUID BASE_ATTACK_DAMAGE = VanillaIds.DAMAGE;
+    public static final UUID BASE_ATTACK_SPEED = VanillaIds.SPEED;
+
+    private abstract static class VanillaIds extends Item {
+        static final UUID DAMAGE = BASE_ATTACK_DAMAGE_UUID;
+        static final UUID SPEED = BASE_ATTACK_SPEED_UUID;
+
+        private VanillaIds(Properties properties) {
+            super(properties);
+        }
+    }
 
     private record Entry(Supplier<Attribute> attribute, AttributeModifier modifier) {
     }

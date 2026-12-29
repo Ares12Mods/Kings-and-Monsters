@@ -24,7 +24,15 @@ public final class CompendiumGrant {
     }
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.getPersistentData().getBoolean(GIVEN_TAG)) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.getPersistentData().getBoolean(GIVEN_TAG)) {
+            // Players given the book before the marker existed get it now, so a later death can\x27t lose both.
+            net.minecraft.advancements.Advancement marker = player.server.getAdvancements().getAdvancement(LEGACY_ADVANCEMENT);
+            if (marker != null) {
+                player.getAdvancements().award(marker, "first_tick");
+            }
             return;
         }
 
@@ -50,5 +58,10 @@ public final class CompendiumGrant {
             }
         }
         player.getPersistentData().putBoolean(GIVEN_TAG, true);
+        // The advancement is saved with the player's advancement file, so it still marks them as given
+        // when the persistent-data tag is lost (a server restore, a respawn, a player-data migration).
+        if (legacy != null) {
+            player.getAdvancements().award(legacy, "first_tick");
+        }
     }
 }

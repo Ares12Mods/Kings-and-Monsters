@@ -416,6 +416,8 @@ public class OgreArcher extends OgreGrunt {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // Holds him still and facing the player during the first-toll talk.
+        registerErrandTalkGoal();
         registerBogToadWarinessGoal();
         goalSelector.addGoal(1, new OgreArcherShootGoal(this, 1.0));
         goalSelector.addGoal(4, new GuardSuperiorGoal(this));

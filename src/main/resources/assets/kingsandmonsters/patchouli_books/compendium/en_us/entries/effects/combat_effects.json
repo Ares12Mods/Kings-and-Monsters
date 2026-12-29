@@ -6,22 +6,22 @@
     {
       "type": "patchouli:text",
       "title": "Crippled",
-      "text": "Crippled reduces movement speed by 15% and prevents sprinting. Ogre Grunt bites and thrown Hunter's Spears can inflict it.$(br2)Its duration cannot be refreshed while already active, giving the victim a fixed window to endure."
+      "text": "15% slower and no sprinting. From Grunt bites and thrown Hunter's Spears.$(br2)It can't be refreshed, so wait it out."
     },
     {
       "type": "patchouli:text",
       "title": "Dazed",
-      "text": "Dazed reduces movement speed by 20% and attack speed by 15%.$(br2)It is inflicted by the heaviest attacks used by Ogre Brutes and the Ogre King. When a large ogre commits to a slam, distance is the safest answer."
+      "text": "20% slower movement, 15% slower attacks. From the heaviest Brute and King slams. When a big ogre winds up, get away."
     },
     {
       "type": "patchouli:text",
       "title": "Bleeding",
-      "text": "Bleeding comes in three severities: Lesser, normal and Greater. Each deals periodic damage, drains hunger and drips blood, more freely the worse it is.$(br2)Every hit from a Hunter's Spear applies Lesser Bleeding. Barbed I makes it Bleeding and Barbed II Greater Bleeding. Stronger bleeding is never replaced by weaker, and creatures with no blood, such as skeletons, slimes and golems, cannot bleed."
+      "text": "Lesser, normal and Greater. It hurts over time, drains hunger and drips blood.$(br2)Spears cause Lesser Bleeding, Barbed I normal, Barbed II Greater. Bloodless things like skeletons and slimes can't bleed."
     },
     {
       "type": "patchouli:text",
       "title": "Bogfume Rage",
-      "text": "Bogfume Rage empowers ogres standing inside an Ogre Mage's poison fog. An empowered ogre deals 20% more damage and takes 15% less damage.$(br2)The effect is refreshed while the ogre remains in the fog. Break up the group or leave the cloud before engaging."
+      "text": "Ogres in a Mage's fog deal 20% more damage and take 15% less.$(br2)It lasts as long as they stay in it. Break them up or get them out."
     }
   ]
 }

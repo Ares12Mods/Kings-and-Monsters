@@ -75,6 +75,7 @@ mixin {
 }
 
 repositories {
+    flatDir { dirs 'libs' }
     maven { name = 'GeckoLib'; url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
     maven { name = 'JEI'; url = 'https://maven.blamejared.com' }
     maven { name = 'Curios'; url = 'https://maven.theillusivec4.top/' }
@@ -99,6 +100,7 @@ dependencies {
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
     localRuntime fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
 
+    implementation fg.deobf('blank:aresguilds-forge-1.20.1:1.0.0')
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
 
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")

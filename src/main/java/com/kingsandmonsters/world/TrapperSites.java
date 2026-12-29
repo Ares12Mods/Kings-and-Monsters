@@ -17,8 +17,8 @@ import net.minecraft.world.level.levelgen.structure.Structure;
  * <p>The grid constants must match {@code structure_set/trapper_hut.json}.</p>
  */
 final class TrapperSites {
-    static final int GRID_SPACING = 30;
-    static final int GRID_SEPARATION = 11;
+    static final int GRID_SPACING = 24;
+    static final int GRID_SEPARATION = 13;
     static final int GRID_SALT = 1947362811;
 
     /** A trap sits 3 to 6 chunks from its hut (the length is rolled up to 5.3, plus rounding): 48 to 96 blocks. */
@@ -53,7 +53,7 @@ final class TrapperSites {
             }
         }
         // Stay in the hut's grid cell, so the trap's own cell lookup finds the same hut. The hut
-        // sits in the first 19 chunks of a 30 chunk cell, and the offset is at most 6.
+        // sits in the first 11 chunks of a 24 chunk cell, and the offset is at most 6.
         int cellX = Math.floorDiv(chunkX, GRID_SPACING) * GRID_SPACING;
         int cellZ = Math.floorDiv(chunkZ, GRID_SPACING) * GRID_SPACING;
         int x = hut.x + dx;

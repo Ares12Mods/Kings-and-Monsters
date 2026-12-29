@@ -1,10 +1,24 @@
 {
-  "name": "Ogre Guard",
   "category": "kingsandmonsters:creatures",
   "icon": "kingsandmonsters:hunters_spear",
+  "name": "Ogre Guard",
   "pages": [
-    { "type": "patchouli:text", "text": "Guards protect the royal Fort and carry Hunter's Spears suited to both melee and throwing.$(br2)Their discipline makes them more than another wandering Grunt. A recovered spear can be improved with Barbed or Heavy Throw, and the two combine." },
-    { "type": "patchouli:entity", "entity": "kingsandmonsters:ogre_guard", "scale": 0.72, "offset": 0.0, "rotate": true, "text": "The spear is dangerous at every distance. Closing the gap is not the whole answer." },
-    { "type": "patchouli:text", "title": "Armored Hide", "text": "Now and then a blow glances off a Guard's armor and does no damage at all, with a spark and a ring of steel. It cannot happen twice in a few seconds, so keep swinging." }
+    {
+      "entity": "kingsandmonsters:ogre_guard",
+      "offset": 0,
+      "scale": 0.72,
+      "text": "A disciplined defender of the King's Fort.",
+      "type": "patchouli:entity"
+    },
+    {
+      "text": "$(li)Stabs or throws its spear.$(li)Spear hits make you $(thing)Bleed$().$(li)Some blows glance off its armor.",
+      "title": "In a Fight",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(li)Bog Iron Nuggets (now and then)$(li)Bones, leather$(li)Hunter's Spear (sometimes recovered)$(br2)A spear can take $(thing)Barbed$() and $(thing)Heavy Throw$().",
+      "title": "Drops",
+      "type": "patchouli:text"
+    }
   ]
 }

@@ -12,10 +12,11 @@ import com.kingsandmonsters.entity.OgreLord;
 import com.kingsandmonsters.network.QuestDialoguePayload;
 import com.kingsandmonsters.network.QuestTrackerPayload;
 import net.minecraft.ChatFormatting;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -50,6 +51,10 @@ public final class QuestManager {
     /** A finished quest is not offered to that player again for this long, so the whole pool gets used. */
     private static final long QUEST_LOCKOUT_TICKS = 20L * 60 * 30;
     private static final long KING_QUEST_LOCKOUT_TICKS = 20L * 60 * 60;
+    /** After any big errand is turned in, the King holds all of them back this long. */
+    private static final long BIG_QUEST_WAIT_TICKS = 20L * 60 * 25;
+    /** The lockout entry for that wait; real errands are saved from zero up. */
+    static final int BIG_SLOT = -1;
     private static final int XP_PER_FAVOR = 2;
 
     private QuestManager() {}
@@ -78,10 +83,11 @@ public final class QuestManager {
             return new View(progress >= active.target() ? READY : ACTIVE, active.ordinal(), progress);
         }
         if (level.getGameTime() < record.cooldownUntil()) {
-            return new View(COOLDOWN, -1, 0);
+            // For a wait, the progress slot carries the seconds left.
+            return new View(COOLDOWN, -1, secondsUntil(level, record.cooldownUntil()));
         }
         boolean outpostCaptain = !king && giver.isOutpostCaptain() && giver.getOutpostHome() != null;
-        boolean swampOutpost = outpostCaptain && level.getBiome(giver.getOutpostHome()).is(Biomes.SWAMP);
+        boolean swampOutpost = outpostCaptain && com.kingsandmonsters.world.BiomeKinds.isSwamp(level.getBiome(giver.getOutpostHome()));
         List<OgreQuest> pool = OgreQuest.pool(king, outpostCaptain, swampOutpost);
         // Errands this player finished recently are held back. If that leaves fewer than three, the
         // ones that come free soonest fill the gaps, so there is always a choice.
@@ -114,7 +120,8 @@ public final class QuestManager {
         // this player until they finish an errand, and skipping any they finished recently.
         List<OgreQuest> boldPool = new ArrayList<>();
         for (OgreQuest big : bigQuests) {
-            if (data.questLockedUntil(id, big.ordinal()) <= now) {
+            if (data.questLockedUntil(id, BIG_SLOT) <= now
+                    && data.questLockedUntil(id, big.ordinal()) <= now) {
                 boldPool.add(big);
             }
         }
@@ -122,7 +129,13 @@ public final class QuestManager {
             Collections.shuffle(boldPool, new Random(seed ^ 0x5DEECE66DL));
             choices.add(boldPool.get(0).ordinal());
         }
-        return new View(OFFER, choices.get(0), 0, choices);
+        // While offering, it carries how long until the King has a great errand again.
+        int bigWait = king ? secondsUntil(level, data.questLockedUntil(id, BIG_SLOT)) : 0;
+        return new View(OFFER, choices.get(0), bigWait, choices);
+    }
+
+    private static int secondsUntil(ServerLevel level, long gameTime) {
+        return (int) Math.max(0L, (gameTime - level.getGameTime() + 19L) / 20L);
     }
 
     /** Opens the errand dialogue with this giver on the player's screen. */
@@ -152,6 +165,7 @@ public final class QuestManager {
             data.setQuest(player.getUUID(), new TributeSavedData.QuestRecord(
                     quest.ordinal(), 0,
                     record.cooldownUntil(), record.completed()));
+            QuestInvites.offer(player, quest);
             return true;
         }
         if (action == ACCEPT && view.state() == OFFER) {
@@ -166,20 +180,34 @@ public final class QuestManager {
             if (isDelivery(quest) && !takeItems(player, quest)) {
                 return true;
             }
+            int sharers = data.questPartners(player.getUUID()) + 1;
             data.setQuest(player.getUUID(), new TributeSavedData.QuestRecord(
                     -1, 0, level.getGameTime() + COOLDOWN_TICKS, record.completed() + 1));
             data.lockQuest(player.getUUID(), quest.ordinal(),
                     level.getGameTime() + (quest.isKingQuest() ? KING_QUEST_LOCKOUT_TICKS : QUEST_LOCKOUT_TICKS));
-            complete(player, quest);
+            if (quest.isBigQuest()) {
+                data.lockQuest(player.getUUID(), BIG_SLOT, level.getGameTime() + BIG_QUEST_WAIT_TICKS);
+            }
+            complete(player, quest, sharers);
             return true;
         }
         return false;
     }
 
-    private static void complete(ServerPlayer player, OgreQuest quest) {
+    /** XP and favor are everyone's own; teeth and coins are split between those who shared the hunt. */
+    static int share(int count, int sharers) {
+        return (count + sharers - 1) / sharers;
+    }
+
+    private static void complete(ServerPlayer player, OgreQuest quest, int sharers) {
+        if (sharers > 1 && !quest.bonuses().isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.kingsandmonsters.errand_split", sharers)
+                    .withStyle(ChatFormatting.GRAY));
+        }
         player.giveExperiencePoints(quest.reward() * XP_PER_FAVOR);
         TributeManager.addFavor(player.serverLevel(), player, quest.reward());
         for (ItemStack bonus : quest.bonuses()) {
+            bonus.setCount(share(bonus.getCount(), sharers));
             player.sendSystemMessage(Component.translatable(
                     "message.kingsandmonsters.errand_bonus", bonus.getCount(), bonus.getHoverName())
                     .withStyle(ChatFormatting.GOLD));
@@ -193,26 +221,63 @@ public final class QuestManager {
         }
     }
 
+    /** The player a kill belongs to: the killer, or the owner of the pet or tamed Mudsnout that made it. */
+    private static ServerPlayer creditedPlayer(LivingDeathEvent event) {
+        Entity killer = event.getSource().getEntity();
+        if (killer instanceof ServerPlayer player) {
+            return player;
+        }
+        UUID owner = killer instanceof OwnableEntity pet ? pet.getOwnerUUID()
+                : killer instanceof com.kingsandmonsters.entity.MudsnoutBoar boar ? boar.getTamerId() : null;
+        if (owner == null || !(killer.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        // Only an owner in the same world as the fight.
+        return level.getPlayerByUUID(owner) instanceof ServerPlayer player ? player : null;
+    }
+
    /** Counts a kill toward whatever hunting errand the killer is on. */
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer player && !(event.getEntity() instanceof Player)) {
-            onKill(player, event.getEntity());
+        ServerPlayer player = creditedPlayer(event);
+        if (player != null && !(event.getEntity() instanceof Player)) {
+            List<ServerPlayer> counted = new ArrayList<>();
+            if (onKill(player, event.getEntity())) {
+                counted.add(player);
+            }
+            // Guild members hunting nearby get the same kill on their own quest.
+            for (ServerPlayer member : com.aresguilds.Guilds.nearby(player)) {
+                if (com.aresguilds.Guilds.hasHit(member, event.getEntity())
+                        && onKill(member, event.getEntity())) {
+                    counted.add(member);
+                }
+            }
+            // Everyone this kill counted for is now sharing the hunt, and will split its teeth and coins.
+            TributeSavedData data = TributeManager.playerData(player.serverLevel());
+            for (ServerPlayer one : counted) {
+                for (ServerPlayer other : counted) {
+                    if (one != other) {
+                        data.addQuestPartner(one.getUUID(), other.getUUID());
+                    }
+                }
+            }
         }
     }
 
-    private static void onKill(ServerPlayer player, LivingEntity victim) {
+    /** Whether the kill moved this player's hunt along. */
+    private static boolean onKill(ServerPlayer player, LivingEntity victim) {
         TributeSavedData data = TributeManager.playerData(player.serverLevel());
         TributeSavedData.QuestRecord record = data.getQuest(player.getUUID());
         OgreQuest quest = OgreQuest.byOrdinal(record.quest());
         if (quest == null || quest.kind() != OgreQuest.Kind.CULL || !quest.isPrey(victim)
                 || record.progress() >= quest.target()) {
-            return;
+            return false;
         }
         int progress = record.progress() + 1;
         data.setQuest(player.getUUID(), new TributeSavedData.QuestRecord(
                 record.quest(), progress, record.cooldownUntil(), record.completed()));
         player.displayClientMessage(Component.translatable("quest.kingsandmonsters." + quest.id() + ".goal")
                 .append(" " + progress + " / " + quest.target()).withStyle(ChatFormatting.GOLD), true);
+        return true;
     }
 
    // --- on-screen tracker ---------------------------------------------------------------------
@@ -226,7 +291,8 @@ public final class QuestManager {
         TributeSavedData.QuestRecord record = TributeManager.playerData(player.serverLevel()).getQuest(player.getUUID());
         OgreQuest quest = OgreQuest.byOrdinal(record.quest());
         return quest == null ? QuestTrackerPayload.NONE
-                : new QuestTrackerPayload(quest.ordinal(), progressOf(player, quest, record), quest.isKingQuest());
+                : new QuestTrackerPayload(quest.ordinal(), progressOf(player, quest, record), quest.isKingQuest(),
+                        com.aresguilds.GuildData.rgb(com.aresguilds.GuildData.get(player.server).color(player.getUUID())));
     }
 
     /** Keeps each player's tracker current; item counts change without any errand event to hook. */
@@ -295,8 +361,10 @@ public final class QuestManager {
     /** Plays once when a player first opens a conversation with the King. */
     public static void playDialogueStartParticle(OgreLord giver) {
         if (giver.level() instanceof ServerLevel level) {
+            // Just above the crown. Seated, he leans back, so it sits a little behind his centre.
+            float yaw = giver.yBodyRot * ((float) Math.PI / 180.0F);
             level.sendParticles(ModParticles.DIALOGUE_EXCLAMATION.get(),
-                    giver.getX(), giver.getY() + giver.getBbHeight() + 1.25, giver.getZ(),
+                    giver.getX() + Math.sin(yaw) * 0.34, giver.getY() + 5.3, giver.getZ() - Math.cos(yaw) * 0.34,
                     1, 0.0, 0.0, 0.0, 0.0);
         }
     }

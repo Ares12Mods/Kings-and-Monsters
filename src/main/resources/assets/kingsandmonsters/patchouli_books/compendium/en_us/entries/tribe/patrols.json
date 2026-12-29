@@ -5,11 +5,14 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "An angry Tribe does not wait forever behind a palisade. Patrols seek out players who have drawn its attention.$(br2)Greater anger brings stronger company: ordinary Grunts give way to Archers, Mages, Brutes, Trappers, and Captains. Ogres also rally to defend nearby allies, so a careless first strike can become a crowded argument."
+      "text": "An angry Tribe doesn't wait behind its walls. Patrols hunt whoever set it off.$(br2)The angrier they are, the worse the patrol: Grunts, then Archers, Mages, Brutes, Trappers and Captains. Ogres defend each other, so one careless hit can become a crowd."
     },
     {
       "type": "patchouli:relations",
-      "entries": ["kingsandmonsters:tribe/anger", "kingsandmonsters:territory/outposts"],
+      "entries": [
+        "kingsandmonsters:tribe/anger",
+        "kingsandmonsters:territory/outposts"
+      ],
       "text": "Patrols are the consequence. Camps are usually the cause."
     }
   ]

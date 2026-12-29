@@ -98,8 +98,12 @@ public final class FortCliffGuard {
                 // On the low side, descend one block per ring. Only short gaps
                 // are filled, continuing the local terrain instead of exposing
                 // an artificial stone retaining wall around the fort.
+                if (terraced && nearest.distance() > blendDistance
+                        - (int) Math.round(Math.abs(taperNoise.noise(x * 0.18, 17.0, z * 0.18)) * 7.0)) {
+                    continue;
+                }
                 int drop = terraced
-                        ? terraceDrop(nearest.distance())
+                        ? terraceDrop(taperNoise, x, z, nearest.distance())
                         : supportDrop(taperNoise, x, z, nearest.distance(), fillThroughFluid);
                 int minimumSupportedTop = nearest.foundationY() - drop;
                 if (minimumSupportedTop > surfaceY) {
@@ -127,9 +131,15 @@ public final class FortCliffGuard {
         return Math.max(drop, 0);
     }
 
-    /** Flat landings three blocks wide, each one two blocks lower than the last. */
-    private static int terraceDrop(int distance) {
-        return 2 * ((distance + 2) / 3);
+    /**
+     * The Fort's longer bank. Two layers of noise push its contours in and out, so it falls away as
+     * uneven ground instead of level shelves running alongside the wall.
+     */
+    private static int terraceDrop(ImprovedNoise noise, int x, int z, int distance) {
+        double wander = noise.noise(x * 0.13, 11.0, z * 0.13) * 5.0 + noise.noise(x * 0.33, 5.0, z * 0.33) * 2.0;
+        int drop = (int) Math.round((distance + wander) * 0.7);
+        // Never steeper than a block a ring right against the wall.
+        return Math.max(0, Math.min(drop, distance));
     }
 
     private static void carveNaturalColumn(

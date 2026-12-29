@@ -49,8 +49,6 @@ public final class TributeManager {
 
     public static void detach() {
         server = null;
-        PROVOKED_UNTIL.clear();
-        TOLL_UNTIL.clear();
         KingsAndMonstersAPI.setTributeDataProvider(null);
     }
 
@@ -67,7 +65,7 @@ public final class TributeManager {
     }
 
     public static boolean recordTributeChestLooted(Player player, BlockPos chestPos, BlockPos campOrigin) {
-        return recordTributeChestLooted(player, chestPos, campOrigin, Config.TRIBUTE_DEFAULT_ANGER_DELTA.get());
+        return recordTributeChestLooted(player, chestPos, campOrigin, Config.TRIBUTE_CHEST_ANGER_DELTA.get());
     }
 
     public static boolean recordTributeChestLooted(Player player, BlockPos chestPos, BlockPos campOrigin, int angerDelta) {
@@ -198,16 +196,17 @@ public final class TributeManager {
     private static final int PROVOCATION_FAVOR_LOSS = 2;
     // Players who recently struck the tribe, and the game time their peace returns. Not saved: a
     // restart forgives, and the favor they lost stays lost.
-    private static final Map<UUID, Long> PROVOKED_UNTIL = new HashMap<>();
 
     /** While provoked, neither the coin pass nor an appeased tribe protects this player. */
     public static boolean isProvoked(ServerLevel level, UUID playerId) {
-        Long until = PROVOKED_UNTIL.get(playerId);
+        TributeSavedData data = playerData(level);
+        Long until = data.provokedUntil.get(playerId);
         if (until == null) {
             return false;
         }
         if (level.getGameTime() >= until) {
-            PROVOKED_UNTIL.remove(playerId);
+            data.provokedUntil.remove(playerId);
+            data.setDirty();
             return false;
         }
         return true;
@@ -216,31 +215,40 @@ public final class TributeManager {
     /** Called when a player strikes a tribe ogre: the peace is off for a while, and it costs favor. */
     public static void provoke(ServerLevel level, ServerPlayer player) {
         boolean alreadyProvoked = isProvoked(level, player.getUUID());
-        PROVOKED_UNTIL.put(player.getUUID(), level.getGameTime() + PROVOCATION_TICKS);
-        TOLL_UNTIL.remove(player.getUUID());
+        TributeSavedData data = playerData(level);
+        data.provokedUntil.put(player.getUUID(), level.getGameTime() + PROVOCATION_TICKS);
+        data.setDirty();
+        endPass(level, player.getUUID());
         if (!alreadyProvoked) {
             addFavorQuietly(level, player, -PROVOCATION_FAVOR_LOSS);
         }
     }
 
-    private static final long TOLL_PASS_TICKS = 20L * 60 * 10;
-    // Players who paid a coin to an ogre, and the game time their safe passage runs out.
-    private static final Map<UUID, Long> TOLL_UNTIL = new HashMap<>();
+    private static final long TOLL_PASS_TICKS = 20L * 60 * 15;
 
     public static boolean hasTollPass(ServerLevel level, UUID playerId) {
-        Long until = TOLL_UNTIL.get(playerId);
+        Long until = playerData(level).tollUntil.get(playerId);
         return until != null && level.getGameTime() < until;
     }
 
     public static void grantTollPass(ServerLevel level, UUID playerId) {
-        TOLL_UNTIL.put(playerId, level.getGameTime() + TOLL_PASS_TICKS);
+        TributeSavedData data = playerData(level);
+        data.tollUntil.put(playerId, level.getGameTime() + TOLL_PASS_TICKS);
+        data.setDirty();
+    }
+
+    private static void endPass(ServerLevel level, UUID playerId) {
+        TributeSavedData data = playerData(level);
+        if (data.tollUntil.remove(playerId) != null) {
+            data.setDirty();
+        }
     }
 
     /** Tells a player their paid passage has run out; called on the same slow beat as the HUD sync. */
     public static void checkTollExpiry(ServerLevel level, ServerPlayer player) {
-        Long until = TOLL_UNTIL.get(player.getUUID());
+        Long until = playerData(level).tollUntil.get(player.getUUID());
         if (until != null && level.getGameTime() >= until) {
-            TOLL_UNTIL.remove(player.getUUID());
+            endPass(level, player.getUUID());
             player.displayClientMessage(
                     Component.literal("Your tribute has run out. The tribe will no longer stand aside.")
                             .withStyle(ChatFormatting.RED), true);
@@ -293,29 +301,23 @@ public final class TributeManager {
                 .withStyle(delta > 0 ? ChatFormatting.GOLD : ChatFormatting.RED), true);
     }
 
-    /** Favor a single Gold Coin is worth. */
-    public static final int COIN_FAVOR = 5;
+    /** Favor for each safe passage bought from an ogre, at most once per pass. */
+    public static final int TOLL_FAVOR = 5;
 
-    /** Favor a sealed King's Tribute Bundle is worth to the King: six coins' worth. */
+    /** Favor a sealed King's Tribute Bundle is worth to the King. */
     public static final int BUNDLE_FAVOR = 30;
 
-    /** Everything the King takes as tribute: every coin and every sealed bundle the player carries. */
+    /** The King takes only sealed bundles as tribute, not loose coins: every one the player carries. */
     public static int offerTribute(ServerPlayer player) {
         int favor = 0;
         boolean offered = false;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            int worth;
-            if (stack.is(ModItems.GOLD_COIN.get())) {
-                worth = COIN_FAVOR;
-            } else if (stack.is(ModItems.KINGS_TRIBUTE_BUNDLE.get())
-                    && !KingsTributeBagItem.isOpened(stack)) {
-                worth = BUNDLE_FAVOR;
-            } else {
+            if (!stack.is(ModItems.KINGS_TRIBUTE_BUNDLE.get()) || KingsTributeBagItem.isOpened(stack)) {
                 continue;
             }
-            favor += worth * stack.getCount();
+            favor += BUNDLE_FAVOR * stack.getCount();
             offered = true;
             if (!player.getAbilities().instabuild) {
                 inventory.setItem(slot, ItemStack.EMPTY);
@@ -328,32 +330,6 @@ public final class TributeManager {
         return favor;
     }
 
-    /** Turns coins into favor: the stack held out, or everything the player is carrying. */
-    public static int offerCoins(ServerPlayer player, @Nullable ItemStack held) {
-        int count = 0;
-        if (held != null) {
-            count = held.getCount();
-            if (!player.getAbilities().instabuild) {
-                held.shrink(count);
-            }
-        } else {
-            var inventory = player.getInventory();
-            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-                ItemStack stack = inventory.getItem(slot);
-                if (stack.is(ModItems.GOLD_COIN.get())) {
-                    count += stack.getCount();
-                    if (!player.getAbilities().instabuild) {
-                        inventory.setItem(slot, ItemStack.EMPTY);
-                    }
-                }
-            }
-        }
-        if (count > 0) {
-            RoyalAdvancementEvents.awardPath(player, "tribute/first_tribute");
-            addFavor(player.serverLevel(), player, count * COIN_FAVOR);
-        }
-        return count;
-    }
 
     public static void raiseFactionAnger(ServerLevel level, int amount) {
         List<TributeSavedData.CampPatrolState> camps = getPatrolStates(level);

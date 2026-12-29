@@ -21,6 +21,8 @@ import com.kingsandmonsters.network.ModNetwork;
 /** An errand conversation with the King or a captain. */
 public final class QuestDialogueScreen extends CinematicDialogueScreen {
     private QuestDialoguePayload data;
+    /** Game time the current data arrived, so a wait can be counted down on screen. */
+    private long receivedAt = gameTime();
     private int lastAction = -1;
     private String reply;
     /** The quest the player is looking at while three are on offer; -1 while they are still choosing. */
@@ -55,6 +57,7 @@ public final class QuestDialogueScreen extends CinematicDialogueScreen {
         picked = -1;
         variantSeed = ThreadLocalRandom.current().nextInt(1000);
         this.data = payload;
+        receivedAt = gameTime();
         restartTyping();
         rebuildWidgets();
     }
@@ -224,11 +227,32 @@ public final class QuestDialogueScreen extends CinematicDialogueScreen {
         };
     }
 
+    private static long gameTime() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.level == null ? 0L : minecraft.level.getGameTime();
+    }
+
+    /** The time left of the wait the server sent, ticking down while the screen is open. */
+    private Component waitLine(String key) {
+        long left = data.progress() - (gameTime() - receivedAt) / 20L;
+        if (left <= 0) {
+            return Component.translatable("screen.kingsandmonsters.quest.next_ready");
+        }
+        return Component.translatable("screen.kingsandmonsters.quest." + key,
+                String.format("%d:%02d", left / 60, left % 60));
+    }
+
     @Override
     protected Component detailLine() {
+        if (data.state() == QuestManager.COOLDOWN) {
+            return waitLine("next_in");
+        }
+        if (data.state() == QuestManager.OFFER && picked < 0 && data.progress() > 0) {
+            return waitLine("big_next_in");
+        }
         boolean offer = data.state() == QuestManager.OFFER;
         OgreQuest quest = OgreQuest.byOrdinal(offer ? picked : data.quest());
-        if (quest == null || data.state() == QuestManager.BUSY || data.state() == QuestManager.COOLDOWN) {
+        if (quest == null || data.state() == QuestManager.BUSY) {
             return null;
         }
         Component reward = offer ? rewardLine(quest)

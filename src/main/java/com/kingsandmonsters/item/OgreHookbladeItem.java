@@ -7,6 +7,7 @@ import com.kingsandmonsters.ClientConfig;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import com.kingsandmonsters.ModItems;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
@@ -19,6 +20,11 @@ import java.util.List;
 public class OgreHookbladeItem extends SwordItem {
     public OgreHookbladeItem(Tier tier, Properties properties) {
         super(tier, 3, -2.4F, properties);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
+        return repairCandidate.is(ModItems.BOG_IRON_INGOT.get()) || super.isValidRepairItem(stack, repairCandidate);
     }
 
     @Override

@@ -46,6 +46,8 @@ public final class ModNetwork {
         toServer(BoarHeadbuttPayload.class, BoarHeadbuttPayload.STREAM_CODEC, BoarHeadbuttPayload::handle);
         toServer(BoarChargePayload.class, BoarChargePayload.STREAM_CODEC, BoarChargePayload::handle);
         toServer(SummonArmyPayload.class, SummonArmyPayload.STREAM_CODEC, SummonArmyPayload::handle);
+        toClient(GuardDialoguePayload.class, GuardDialoguePayload.STREAM_CODEC, GuardDialoguePayload::handle);
+        toServer(SpearStabPayload.class, SpearStabPayload.STREAM_CODEC, SpearStabPayload::handle);
     }
 
     private static <T> void toClient(Class<T> type, StreamCodec<FriendlyByteBuf, T> codec,

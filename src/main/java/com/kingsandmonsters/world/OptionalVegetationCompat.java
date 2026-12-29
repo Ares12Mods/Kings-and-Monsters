@@ -1,6 +1,11 @@
 package com.kingsandmonsters.world;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,6 +39,11 @@ final class OptionalVegetationCompat {
             "cypress_log", "cypress_wood", "stripped_cypress_log", "stripped_cypress_wood", "cypress_leaves"
     };
 
+    private static final String NO_MANS_LAND = "nomansland";
+    /** Modded ground cover that has a thin shape, so the empty-collision check below misses it. */
+    private static final Set<String> THIN_DECORATION = Set.of(
+            "duckweed", "water_mosaic", "pebbles", "seashells", "moss_carpet", "apple", "pear");
+
     private static volatile boolean resolved;
     private static Block noMansLandCutVine;
     private static Block noMansLandShelfMushroomBlock;
@@ -63,6 +73,44 @@ final class OptionalVegetationCompat {
     static boolean isWildscapesTreeBlock(BlockState state) {
         resolveBlocks();
         return !wildscapesTreeBlocks.isEmpty() && wildscapesTreeBlocks.contains(state.getBlock());
+    }
+
+    private static boolean isFromSupportedMod(BlockState state) {
+        String namespace = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
+        return namespace.equals(NO_MANS_LAND) || namespace.equals(WILDSCAPES);
+    }
+
+    /** No Man's Land and Wildscapes grasses, flowers, mushrooms, reeds, pebbles and fruit. */
+    static boolean isModPlant(BlockState state) {
+        if (!isFromSupportedMod(state) || state.hasBlockEntity()) {
+            return false;
+        }
+        return THIN_DECORATION.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())
+                || state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()
+                && !(state.getBlock() instanceof LiquidBlock);
+    }
+
+    /** Modded dirt such as No Man's Land silt, so grading treats it like any other soil. */
+    static boolean isModSoil(BlockState state) {
+        return isFromSupportedMod(state) && state.is(BlockTags.DIRT);
+    }
+
+    /** Huge mushroom caps from No Man's Land, which are not tagged as leaves or logs. */
+    static boolean isModMushroomBlock(BlockState state) {
+        return isFromSupportedMod(state)
+                && BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().endsWith("_mushroom_block");
+    }
+
+    /** Anything another mod grows: plants, mushroom caps, trunks and leaves. Never soil or stone. */
+    static boolean isModGrowth(BlockState state) {
+        return isModPlant(state)
+                || isModMushroomBlock(state)
+                || isFromSupportedMod(state) && (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES));
+    }
+
+    /** A modded block left hanging after whatever held it was cleared or graded away. */
+    static boolean isStrandedModBlock(BlockState state, LevelReader level, BlockPos pos) {
+        return !state.isAir() && isFromSupportedMod(state) && !state.canSurvive(level, pos);
     }
 
     private static void resolveBlocks() {

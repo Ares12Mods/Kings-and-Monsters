@@ -8,8 +8,10 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import com.kingsandmonsters.ModItems;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -26,6 +28,18 @@ public final class HunterSpearItem extends Item {
 
     public HunterSpearItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
+        return repairCandidate.is(ModItems.BOG_IRON_INGOT.get()) || super.isValidRepairItem(stack, repairCandidate);
+    }
+
+    /** Each thing a blow lands on costs a point, as with vanilla spears. The stab hits them one by one. */
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        stack.hurtAndBreak(1, attacker, broken -> broken.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+        return true;
     }
 
     @Override
@@ -66,6 +80,18 @@ public final class HunterSpearItem extends Item {
         }
     }
 
+    /** The first-person stab. */
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.kingsandmonsters.client.SpearStabClient.extensions());
+    }
+
+    /** Wear from a lunge must not make the spear drop and rise again. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(oldStack.getItem());
+    }
+
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.SPEAR;
@@ -86,7 +112,8 @@ public final class HunterSpearItem extends Item {
         return enchantment == Enchantments.UNBREAKING
                 || enchantment == Enchantments.MENDING
                 || enchantment == Enchantments.LOYALTY
-                || enchantment == ModEnchantments.HEAVY_THROW.get();
+                || enchantment == ModEnchantments.HEAVY_THROW.get()
+                || SpearStab.isLunge(enchantment);
     }
 
 }

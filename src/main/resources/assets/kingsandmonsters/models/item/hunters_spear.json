@@ -12,7 +12,15 @@
   },
   "overrides": [
     {
-      "predicate": { "throwing": 1 },
+      "predicate": {
+        "kingsandmonsters:vanilla_hold": 1
+      },
+      "model": "kingsandmonsters:item/hunters_spear_vanilla"
+    },
+    {
+      "predicate": {
+        "throwing": 1
+      },
       "model": "kingsandmonsters:item/hunters_spear_throwing"
     }
   ]

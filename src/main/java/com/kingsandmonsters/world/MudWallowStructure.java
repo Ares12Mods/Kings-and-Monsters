@@ -30,6 +30,10 @@ public final class MudWallowStructure extends Structure {
     public static final Codec<MudWallowStructure> CODEC = simpleCodec(MudWallowStructure::new);
 
     private static final int REACH = MudWallowGenerator.HALF_SIZE + MudWallowGenerator.BLEND_WIDTH;
+    /** The candidate itself, then spots up to two chunks away, tried in order until one is flat. */
+    private static final int[][] NEARBY_SPOTS = {
+            {0, 0}, {16, 0}, {-16, 0}, {0, 16}, {0, -16},
+            {32, 0}, {-32, 0}, {0, 32}, {0, -32}, {24, 24}, {-24, 24}, {24, -24}, {-24, -24}};
 
     public MudWallowStructure(StructureSettings settings) {
         super(settings);
@@ -42,16 +46,27 @@ public final class MudWallowStructure extends Structure {
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
-        int centerX = chunk.getMinBlockX() + 8;
-        int centerZ = chunk.getMinBlockZ() + 8;
-        int seaLevel = context.chunkGenerator().getSeaLevel();
+        // The spots are measured on every core at once; findFirst still takes them in the listed order.
+        // The biome test comes first because it rules most chunks out without touching the terrain.
+        return Arrays.stream(NEARBY_SPOTS)
+                .map(offset -> new BlockPos(chunk.getMinBlockX() + 8 + offset[0], 0, chunk.getMinBlockZ() + 8 + offset[1]))
+                .filter(spot -> hasValidBiome(context, spot.getX(), spot.getZ()))
+                .toList()
+                .parallelStream()
+                .map(spot -> flatCentre(context, spot.getX(), spot.getZ()))
+                .flatMap(Optional::stream)
+                .findFirst()
+                .map(center -> stubAt(context, center));
+    }
 
+    private static boolean hasValidBiome(GenerationContext context, int centerX, int centerZ) {
         Holder<Biome> biome = context.biomeSource().getNoiseBiome(QuartPos.fromBlock(centerX),
-                QuartPos.fromBlock(seaLevel), QuartPos.fromBlock(centerZ), context.randomState().sampler());
-        if (!context.validBiome().test(biome)) {
-            return Optional.empty();
-        }
+                QuartPos.fromBlock(OgreOutpostStructure.BIOME_PROBE_Y), QuartPos.fromBlock(centerZ), context.randomState().sampler());
+        return context.validBiome().test(biome);
+    }
 
+    private static Optional<BlockPos> flatCentre(GenerationContext context, int centerX, int centerZ) {
+        int seaLevel = context.chunkGenerator().getSeaLevel();
         int half = MudWallowGenerator.HALF_SIZE;
         // Each height lookup runs the terrain noise, and locate asks about every candidate chunk, so
         // most candidates are turned away on nine points before any of the 121 are sampled.
@@ -68,13 +83,16 @@ public final class MudWallowStructure extends Structure {
 
         Arrays.sort(heights, 0, heightIndex);
         int groundY = heights[heightIndex / 2] - 1;
-        BlockPos center = new BlockPos(centerX, groundY, centerZ);
-        BoundingBox box = new BoundingBox(centerX - REACH, groundY - 8, centerZ - REACH,
-                centerX + REACH, groundY + 12, centerZ + REACH);
+        return Optional.of(new BlockPos(centerX, groundY, centerZ));
+    }
+
+    private static GenerationStub stubAt(GenerationContext context, BlockPos center) {
+        BoundingBox box = new BoundingBox(center.getX() - REACH, center.getY() - 8, center.getZ() - REACH,
+                center.getX() + REACH, center.getY() + 12, center.getZ() + REACH);
         Rotation rotation = Rotation.getRandom(context.random());
         int variant = context.random().nextInt(MudWallowGenerator.variantCount());
-        return Optional.of(new GenerationStub(center,
-                builder -> builder.addPiece(new Piece(center, box, rotation, variant))));
+        return new GenerationStub(center,
+                builder -> builder.addPiece(new Piece(center, box, rotation, variant)));
     }
 
     /**

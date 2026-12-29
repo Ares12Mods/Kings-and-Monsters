@@ -5,43 +5,42 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The Ogre King sells armor and tools made for ogres, cut down, if never quite to fit, for everyone else. Each is sold once to each player, for $(item)Golden Ogre Teeth$().$(br2)Their tooltips give the exact numbers."
+      "text": "The King sells gear made for ogres and cut down, badly, to fit you. Each piece is sold once per player for $(item)Golden Ogre Teeth$()."
     },
     {
       "type": "patchouli:spotlight",
       "item": "kingsandmonsters:brutes_helm",
       "title": "Brute's Helm",
-      "text": "Heavy iron taken from a Brute. On top of its armor, it adds to your maximum health."
+      "text": "Heavy iron off a Brute. Armor, plus extra health."
     },
     {
       "type": "patchouli:spotlight",
       "item": "kingsandmonsters:ogre_loincloth",
       "title": "Ogre Loincloth",
-      "text": "Leg armor that is mostly attitude. Worn, it keeps Strength I and Resistance I on you."
+      "text": "Leg armor that's mostly attitude. Gives Strength I and Resistance I while worn."
     },
     {
       "type": "patchouli:spotlight",
       "item": "kingsandmonsters:bogsteel_chestplate",
       "title": "Bogsteel Chestplate",
-      "text": "Bog iron purified by ogres. Its chest defense beats netherite's, with a little less toughness. Now and then a blow glances off it and does no damage at all."
+      "text": "Bog iron refined by ogres. More armor than netherite, a little less toughness. Sometimes a blow just glances off."
     },
     {
       "type": "patchouli:spotlight",
       "item": "kingsandmonsters:brute_gauntlets",
       "title": "Bogsteel Gauntlets",
-      "text": "Worn in the Hands curios slot, they give +2 armor, +1 toughness, +2 attack damage, +0.5 attack knockback and 15% knockback resistance, at the cost of 5% attack speed. Nothing about what you hold changes."
+      "text": "Hands curios slot.$(li)+2 armor, +1 toughness$(li)+2 attack damage, +0.5 knockback$(li)15% knockback resistance$(li)5% slower attacks"
     },
     {
       "type": "patchouli:spotlight",
       "item": "kingsandmonsters:ogre_stomach",
       "title": "Ogre Stomach",
-      "text": "Worn in a Curios slot, it lets you eat even when you are full, and every meal goes down instantly. Foods with effects, like a golden apple, can only be gulped once every ten seconds; between times they take their usual while."
+      "text": "Curios slot. Eat even when full, and swallow food instantly. Foods with effects, like golden apples, only once every ten seconds."
     },
     {
-      "type": "patchouli:spotlight",
-      "item": "kingsandmonsters:bog_iron_axe",
-      "title": "Timber",
-      "text": "The King's Bog Iron Axe already carries $(thing)Timber$(): chop one log and every log connected to it comes down, up to 128. Crouch to take just one."
+      "type": "patchouli:text",
+      "title": "Thickhide",
+      "text": "Armor enchantment used instead of Protection. The King sells up to four books a day.$(br2)Each level on each piece cuts a flat amount off every hit, up to $(thing)70%$(). Great against swarms, weak against big hits. No help against fire, explosions or falls."
     }
   ]
 }

@@ -29,7 +29,7 @@ import java.util.Optional;
 public final class OgreMerchantSpawnManager {
     public static final int ATTEMPT_INTERVAL = 24_000;
     public static final int SUCCESS_COOLDOWN = 48_000;
-    public static final int NATURAL_LIFETIME = 48_000;
+    public static final int NATURAL_LIFETIME = 72_000;
     public static final float BASE_SUCCESS_CHANCE = 0.35F;
     public static final float OGRE_TERRITORY_SUCCESS_CHANCE = 0.50F;
     public static final int MIN_PLAYER_DISTANCE = 40;
@@ -72,6 +72,8 @@ public final class OgreMerchantSpawnManager {
         if (camp.isPresent() && horizontalDistance(player.blockPosition(), camp.get()) >= PREFERRED_STRUCTURE_MIN_DISTANCE) {
             chance = OGRE_TERRITORY_SUCCESS_CHANCE;
         }
+        // A player who has killed a merchant before is visited far less often.
+        chance = MerchantGrudge.visitChance(chance, getData(level).killsBy(player.getUUID()));
         if (level.random.nextFloat() >= chance) return false;
 
         Optional<BlockPos> position = findSpawnPosition(level, player.blockPosition());
@@ -156,6 +158,15 @@ public final class OgreMerchantSpawnManager {
     private static OgreMerchantSpawnData getData(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
                 OgreMerchantSpawnData::load, OgreMerchantSpawnData::new, OgreMerchantSpawnData.FILE_ID);
+    }
+
+    /** Remembers that this player killed a merchant; the world's merchants send fewer visits their way. */
+    public static void recordKill(ServerPlayer killer) {
+        getData(killer.server.overworld()).addKill(killer.getUUID());
+    }
+
+    public static int killsBy(ServerLevel level, java.util.UUID player) {
+        return getData(level.getServer().overworld()).killsBy(player);
     }
 
     public static void reset() { tickDelay = 20; }

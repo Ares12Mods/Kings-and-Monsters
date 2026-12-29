@@ -7,8 +7,8 @@
   ],
   "placement": {
     "type": "kingsandmonsters:multi_exclusion_random_spread",
-    "spacing": 30,
-    "separation": 11,
+    "spacing": 24,
+    "separation": 13,
     "frequency": 1.0,
     "salt": 1947362811,
     "locate_offset": [
@@ -52,10 +52,6 @@
       {
         "other_set": "kingsandmonsters:ogre_abandoned_camp",
         "chunk_count": 3
-      },
-      {
-        "other_set": "kingsandmonsters:mud_wallow",
-        "chunk_count": 2
       }
     ]
   }

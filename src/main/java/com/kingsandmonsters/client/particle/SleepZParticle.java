@@ -12,8 +12,8 @@ import net.minecraft.util.Mth;
 
 /** A sleepy Z: it builds up out of pixels, drifts upward as a whole letter, then crumbles away. */
 public final class SleepZParticle extends TextureSheetParticle {
-    /** How long each sprite shows: three to build, the whole Z for most of the drift, two to dissipate. */
-    private static final int[] FRAME_TICKS = {3, 3, 4, 34, 4, 4};
+    /** How long each sprite shows. It stays a small dot until it has risen clear of the King's crown. */
+    private static final int[] FRAME_TICKS = {40, 4, 4, 34, 4, 4};
     private static final int LIFETIME = Arrays.stream(FRAME_TICKS).sum();
     private static final float SIZE = 0.2F;
 

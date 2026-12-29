@@ -32,6 +32,7 @@ public class TributeSavedData extends SavedData {
 
     private final ResourceKey<Level> dimension;
     private final Map<Long, CampTributeData> camps = new HashMap<>();
+    private final Map<UUID, java.util.Set<UUID>> questPartners = new HashMap<>();
     private final Map<UUID, Set<Long>> discoveredStructures = new HashMap<>();
     // One pending retaliation per player, keyed by UUID — a repeat provocation during the grace
     // period overwrites this rather than queuing a second one.
@@ -40,6 +41,10 @@ public class TributeSavedData extends SavedData {
     private final List<RecentPatrol> recentPatrols = new ArrayList<>();
     private int factionAngerLevel;
     private final Map<UUID, Integer> playerFavor = new HashMap<>();
+    // Paid tolls and when they run out, saved so leaving the world doesn't forget them.
+    final Map<UUID, Long> tollUntil = new HashMap<>();
+    // Players the tribe is still angry at, and when that ends; saved for the same reason.
+    final Map<UUID, Long> provokedUntil = new HashMap<>();
     private final Map<UUID, QuestRecord> playerQuests = new HashMap<>();
     /** Per player: quest ordinal -> game time when it may be offered again after being finished. */
     private final Map<UUID, Map<Integer, Long>> questLockouts = new HashMap<>();
@@ -110,6 +115,18 @@ public class TributeSavedData extends SavedData {
 
         // Older saves stored anger separately on every camp. Preserve the total
         // hostility those camps generated when migrating to faction-wide anger.
+        ListTag provokedTag = tag.getList("provoked", Tag.TAG_COMPOUND);
+        for (int i = 0; i < provokedTag.size(); i++) {
+            CompoundTag entry = provokedTag.getCompound(i);
+            data.provokedUntil.put(entry.getUUID("player"), entry.getLong("until"));
+        }
+
+        ListTag tollTag = tag.getList("tollPasses", Tag.TAG_COMPOUND);
+        for (int i = 0; i < tollTag.size(); i++) {
+            CompoundTag entry = tollTag.getCompound(i);
+            data.tollUntil.put(entry.getUUID("player"), entry.getLong("until"));
+        }
+
         ListTag favorTag = tag.getList("playerFavor", Tag.TAG_COMPOUND);
         for (int i = 0; i < favorTag.size(); i++) {
             CompoundTag entry = favorTag.getCompound(i);
@@ -124,6 +141,9 @@ public class TributeSavedData extends SavedData {
             if (entry.hasUUID("player")) {
                 data.playerQuests.put(entry.getUUID("player"), new QuestRecord(entry.getInt("quest"),
                         entry.getInt("progress"), entry.getLong("cooldownUntil"), entry.getInt("completed")));
+                for (Tag partner : entry.getList("partners", Tag.TAG_INT_ARRAY)) {
+                    data.addQuestPartner(entry.getUUID("player"), net.minecraft.nbt.NbtUtils.loadUUID(partner));
+                }
             }
         }
         ListTag lockTag = tag.getList("questLockouts", Tag.TAG_COMPOUND);
@@ -231,6 +251,24 @@ public class TributeSavedData extends SavedData {
             favorTag.add(entry);
         });
         tag.put("playerFavor", favorTag);
+
+        ListTag tollTag = new ListTag();
+        tollUntil.forEach((playerId, until) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("player", playerId);
+            entry.putLong("until", until);
+            tollTag.add(entry);
+        });
+        tag.put("tollPasses", tollTag);
+
+        ListTag provokedTag = new ListTag();
+        provokedUntil.forEach((playerId, until) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("player", playerId);
+            entry.putLong("until", until);
+            provokedTag.add(entry);
+        });
+        tag.put("provoked", provokedTag);
         ListTag questTag = new ListTag();
         playerQuests.forEach((playerId, record) -> {
             CompoundTag entry = new CompoundTag();
@@ -239,6 +277,10 @@ public class TributeSavedData extends SavedData {
             entry.putInt("progress", record.progress());
             entry.putLong("cooldownUntil", record.cooldownUntil());
             entry.putInt("completed", record.completed());
+            ListTag partners = new ListTag();
+            questPartners.getOrDefault(playerId, java.util.Set.of())
+                    .forEach(partner -> partners.add(net.minecraft.nbt.NbtUtils.createUUID(partner)));
+            entry.put("partners", partners);
             questTag.add(entry);
         });
         tag.put("playerQuests", questTag);
@@ -439,6 +481,10 @@ public class TributeSavedData extends SavedData {
     }
 
     public void setQuest(UUID playerId, QuestRecord record) {
+        // A different quest, or none, starts with no one to split with.
+        if (record.quest() != getQuest(playerId).quest()) {
+            questPartners.remove(playerId);
+        }
         playerQuests.put(playerId, record);
         setDirty();
     }
@@ -864,6 +910,17 @@ public class TributeSavedData extends SavedData {
                 }
             }
             return UNKNOWN;
+        }
+    }
+
+    /** Others who have shared kills on this player's current hunt; its teeth and coins are split with them. */
+    public int questPartners(UUID playerId) {
+        return questPartners.getOrDefault(playerId, java.util.Set.of()).size();
+    }
+
+    public void addQuestPartner(UUID playerId, UUID partner) {
+        if (questPartners.computeIfAbsent(playerId, id -> new java.util.HashSet<>()).add(partner)) {
+            setDirty();
         }
     }
 }

@@ -1,5 +1,6 @@
 {
   "textures": [
-    "minecraft:block/grass_block_top"
+    "minecraft:generic_2",
+    "minecraft:generic_3"
   ]
 }

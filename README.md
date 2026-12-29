@@ -9,13 +9,14 @@ and an Ogre King to challenge. Version 2.0 adds a swamp, tameable boars and much
 Current State
 -------------
 
-- Kings & Monsters version: 2.1.0
+- Kings & Monsters version: 2.2.1
 - Minecraft: 1.20.1
 - Forge: 47.4.0
 - Java: 17
 - Animation library: GeckoLib 4.8.4
-- Required dependencies: GeckoLib, Curios
-- Optional integrations: Better Combat, JEI, Jade and Patchouli
+- Required dependencies: GeckoLib, Curios, Ares Guilds
+- Optional integrations: Better Combat, JEI, Jade, Patchouli, Vanilla Backport, Farmer's Delight
+  and Wildscapes
 
 Version 2.0 Update
 ------------------
@@ -24,7 +25,7 @@ Version 2.0 is the biggest update so far. Every ogre was animated again from scr
 with new attacks and sounds, mobs chase in straight lines instead of zigzagging along
 path nodes, and there is a lot of new content around them. The full list is in
 `release-notes/Kings-and-Monsters-2.0.0-Changelog.md`. See the
-[2.1.0 release notes](release-notes/Kings-and-Monsters-2.1.0-Forge-1.20.1-Changelog.md)
+[2.2.1 release notes](release-notes/Kings-and-Monsters-2.2.1-Forge-1.20.1-Changelog.md)
 for the current release.
 
 ### New creatures
@@ -85,7 +86,7 @@ for the current release.
 Building
 --------
 
-You need a JDK 17 or newer. Build the mod with:
+You need a JDK 17 or newer. `libs/` holds the Ares Guilds jar the mod builds against. Build the mod with:
 
 ```powershell
 .\gradlew.bat build

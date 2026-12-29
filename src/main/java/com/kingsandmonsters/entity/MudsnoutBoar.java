@@ -15,6 +15,8 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -59,6 +61,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -119,6 +122,9 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
             SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_TAMED =
             SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.BOOLEAN);
+    /** The owner, so the rider\x27s own game knows its boar and doesn\x27t eat the food being fed to it. */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER =
+            SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> DATA_SADDLED =
             SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.BOOLEAN);
     /** Winded after a ridden ram: the rider's client slows the boar to a crawl. The timers tick on the server. */
@@ -219,7 +225,8 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     // The headbutt lands 0.54s into its clip (tick 11) and the ram 0.46s into its (tick 9). The extra
     // ticks are the clip's trip to the client and its blend-in (see CLIP_LAG_TICKS on the ogres).
     private static final int CLIP_LAG_TICKS = 4;
-    private static final int HEADBUTT_IMPACT_TICKS = 11 + CLIP_LAG_TICKS;
+    // Tuned by eye in game: the hit and its sound, 7 ticks after the server starts the swing.
+    private static final int HEADBUTT_IMPACT_TICKS = 10;
     private static final int HEADBUTT_COOLDOWN_TICKS = 40;
     private static final double HEADBUTT_REACH = 3.2;
     // The headbutt is an uppercut: the target is driven back and launched upward.
@@ -309,7 +316,13 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     private Vec3 reflectedVelocity = Vec3.ZERO;
     private static final double OWNER_FOLLOW_START = 7.0;
     private static final double OWNER_FOLLOW_STOP = 4.0;
-    private static final double OWNER_FOLLOW_FAR = 16.0;
+    /** Further off than this, a following boar breaks into a run to catch up. */
+    private static final double OWNER_CATCH_UP = 9.0;
+    // Blocks a tick: it sets off at a walk and gathers pace to a run that outpaces a sprinting owner.
+    private static final double FOLLOW_WALK_PACE = 0.12;
+    private static final double FOLLOW_RUN_PACE = 0.42;
+    private static final double FOLLOW_GATHER = 0.01;
+    private static final double FOLLOW_EASE = 0.02;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final CanonicalOneShotState visualOverlayOneShot = new CanonicalOneShotState();
@@ -353,22 +366,56 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     private long saddledAtTick = -100;
     private int loveTicks;
     private int breedCooldownTicks;
-    /** One slot, for the saddle. The boar's own hide does the work of armor, so there is nothing else to wear. */
-    private final SimpleContainer saddleSlot = new SimpleContainer(1) {
+    /** The saddle, then the trotter shoes. The boar's own hide does the work of armor. */
+    private final SimpleContainer gear = new SimpleContainer(2) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
-            return stack.is(Items.SADDLE);
+            return slot == SHOE_SLOT ? stack.is(ModItems.IRON_TROTTER_SHOES.get()) : stack.is(Items.SADDLE);
         }
     };
+    public static final int SADDLE_SLOT = 0;
+    public static final int SHOE_SLOT = 1;
+    private static final UUID SHOE_STEP_ID = UUID.fromString("9a3c7f10-5b1e-4f6d-8a0e-1c2d3e4f5a61");
+    private static final UUID SHOE_ARMOR_ID = UUID.fromString("9a3c7f10-5b1e-4f6d-8a0e-1c2d3e4f5a62");
+    private static final UUID SHOE_SPEED_ID = UUID.fromString("9a3c7f10-5b1e-4f6d-8a0e-1c2d3e4f5a63");
+    private static final double SHOE_PACE_BONUS = 1.05;
 
     public MudsnoutBoar(EntityType<? extends MudsnoutBoar> type, Level level) {
         super(type, level);
+        // The shoes drop from the gear slot; never a second time off his feet.
+        setDropChance(EquipmentSlot.FEET, 0.0F);
         moveControl = new MudsnoutBoarMoveControl(this);
-        saddleSlot.addListener(this);
+        // Paths give fire the same berth the ogres do, so a jockey's mount keeps out of the campfires.
+        setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DAMAGE_FIRE, -1.0F);
+        setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DANGER_FIRE, 16.0F);
+        gear.addListener(this);
     }
 
-    public Container getSaddleSlot() {
-        return saddleSlot;
+    /**
+     * His shoes sit in his own gear slot, so he reports them as worn on his feet: that is where the game
+     * looks to decide who can walk on powder snow. The step bonus they give reaches the client, which
+     * steers a ridden boar, and marks him as shod on both sides.
+     */
+    @Override
+    public ItemStack getItemBySlot(EquipmentSlot slot) {
+        ItemStack worn = super.getItemBySlot(slot);
+        if (slot != EquipmentSlot.FEET || !worn.isEmpty()) {
+            return worn;
+        }
+        AttributeInstance step = getAttribute(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get());
+        if (step == null || step.getModifier(SHOE_STEP_ID) == null) {
+            return worn;
+        }
+        if (shoesAsWorn == null) {
+            shoesAsWorn = new ItemStack(ModItems.IRON_TROTTER_SHOES.get());
+        }
+        return shoesAsWorn;
+    }
+
+    private ItemStack shoesAsWorn;
+
+    public Container getGear() {
+        return gear;
     }
 
     // ------------------------------------------------------------------ //
@@ -450,9 +497,38 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
 
     @Override
     public void containerChanged(Container container) {
-        boolean saddled = saddleSlot.getItem(0).is(Items.SADDLE);
-        if (!level().isClientSide && saddled != isSaddled()) {
+        if (level().isClientSide) {
+            return;
+        }
+        boolean saddled = gear.getItem(SADDLE_SLOT).is(Items.SADDLE);
+        if (saddled != isSaddled()) {
             entityData.set(DATA_SADDLED, saddled);
+        }
+        // Step height is synced to the client, which is what steers a ridden boar.
+        AttributeInstance step = getAttribute(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get());
+        AttributeInstance armor = getAttribute(Attributes.ARMOR);
+        AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (gear.getItem(SHOE_SLOT).is(ModItems.IRON_TROTTER_SHOES.get())) {
+            setShoeModifier(step, SHOE_STEP_ID, 1.0, AttributeModifier.Operation.ADDITION);
+            setShoeModifier(armor, SHOE_ARMOR_ID, 1.0, AttributeModifier.Operation.ADDITION);
+            // A mob's ground pace goes with the square of this attribute, so the root gives 5% more pace.
+            setShoeModifier(speed, SHOE_SPEED_ID, Math.sqrt(SHOE_PACE_BONUS) - 1.0, AttributeModifier.Operation.MULTIPLY_BASE);
+        } else {
+            step.removeModifier(SHOE_STEP_ID);
+            armor.removeModifier(SHOE_ARMOR_ID);
+            speed.removeModifier(SHOE_SPEED_ID);
+        }
+    }
+
+    private static void setShoeModifier(AttributeInstance attribute, UUID id, double amount,
+            AttributeModifier.Operation operation) {
+        attribute.removeModifier(id);
+        attribute.addTransientModifier(new AttributeModifier(id, "trotter_shoes", amount, operation));
+    }
+
+    public void playShoeEquipSound() {
+        if (!level().isClientSide) {
+            playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.8F, 1.0F);
         }
     }
 
@@ -480,8 +556,13 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
 
     /** Whether the boar is running (fleeing), so it can turn a little tighter than when it stalks. */
     boolean isRunningForTurning() {
-        return entityData.get(DATA_FLEEING);
+        return entityData.get(DATA_FLEEING) || catchingUp;
     }
+
+    /** Set while a following boar is moving at more than a walk (server only). */
+    private boolean catchingUp;
+    /** Whether the run clip is showing for a boar coming at a run (each client's own). */
+    private boolean showingRun;
 
     private long lastMovingAnimationTick = Long.MIN_VALUE / 2;
 
@@ -523,6 +604,7 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         this.entityData.define(DATA_FLEEING, false);
         this.entityData.define(DATA_TAMED, false);
         this.entityData.define(DATA_SADDLED, false);
+        this.entityData.define(DATA_OWNER, java.util.Optional.empty());
         this.entityData.define(DATA_SPEED_TRAIT, 0.0F);
         this.entityData.define(DATA_HEALTH_TRAIT, 0.0F);
         this.entityData.define(DATA_WINDED, false);
@@ -737,6 +819,9 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
 
     @Override
     public void aiStep() {
+        if (!level().isClientSide) {
+            entityData.set(DATA_OWNER, java.util.Optional.ofNullable(ownerId));
+        }
         super.aiStep();
         tickWaterBuoyancy();
         if (level().isClientSide) {
@@ -1126,6 +1211,12 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     //  Taming                                                             //
     // ------------------------------------------------------------------ //
 
+    /** The tamer's id while tame, whether or not they are online. */
+    @Nullable
+    public UUID getTamerId() {
+        return isTamed() ? ownerId : null;
+    }
+
     public boolean isTamed() {
         return entityData.get(DATA_TAMED);
     }
@@ -1192,7 +1283,7 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     }
 
     /** True while lying, sitting or changing between the two: the boar holds its ground. */
-    boolean isPoseLocked() {
+    public boolean isPoseLocked() {
         return getBodyPose() != POSE_NONE;
     }
 
@@ -1394,6 +1485,11 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
                 getX() - 0.5, getY() + getBbHeight(), getZ() - 0.5,
                 getX() + 0.5, getY() + JOCKEY_SEAT_HEIGHT + archerHeight + 0.2, getZ() + 0.5);
         return level.getLevel().noCollision(this, column);
+    }
+
+    /** Server only: how long until this young boar is grown. */
+    public int getTicksUntilGrown() {
+        return isBaby() ? Math.max(0, GROW_UP_TICKS - babyTicks) : 0;
     }
 
     @Override
@@ -1632,7 +1728,8 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     }
 
     public boolean isOwner(Player player) {
-        return ownerId != null && ownerId.equals(player.getUUID());
+        UUID owner = level().isClientSide ? entityData.get(DATA_OWNER).orElse(null) : ownerId;
+        return owner != null && owner.equals(player.getUUID());
     }
 
     /** One line saying why this boar would or would not go for this player; for the debug command. */
@@ -1661,6 +1758,7 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
 
     /** How much trust one of these foods earns; 0 for anything a boar won't take. */
     private static int trustValue(ItemStack stack) {
+        // Omnivores and opportunists: fruit or raw meat will do.
         if (stack.is(ModItems.RAW_TOAD_LEG.get()) || stack.is(Items.APPLE)) {
             return 1;
         }
@@ -1700,8 +1798,18 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
                 // Like a horse: the saddle goes on, and the boar's look changes with it.
                 if (!level().isClientSide) {
                     saddledAtTick = level().getGameTime();
-                    saddleSlot.setItem(0, stack.copyWithCount(1));
+                    gear.setItem(SADDLE_SLOT, stack.copyWithCount(1));
                     playSaddleEquipSound();
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                }
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
+            if (gear.getItem(SHOE_SLOT).isEmpty() && stack.is(ModItems.IRON_TROTTER_SHOES.get())) {
+                if (!level().isClientSide) {
+                    gear.setItem(SHOE_SLOT, stack.copyWithCount(1));
+                    playShoeEquipSound();
                     if (!player.getAbilities().instabuild) {
                         stack.shrink(1);
                     }
@@ -1719,7 +1827,9 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
                 openCustomInventoryScreen(player);
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
-            if (isSaddled() && value == 0 && !player.isSecondaryUseActive() && !isVehicle()) {
+            if (isSaddled() && value == 0 && !player.isSecondaryUseActive() && !isVehicle()
+                    && trustValue(player.getMainHandItem()) == 0 && trustValue(player.getOffhandItem()) == 0) {
+                // Food in either hand is for feeding, never for mounting (the empty main hand is tried first).
                 // A held right-click repeats; the click that saddled the boar must not also mount it.
                 if (!level().isClientSide && level().getGameTime() - saddledAtTick > 20) {
                     snapUp();
@@ -1740,7 +1850,7 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
             return InteractionResult.SUCCESS;
         }
         if (isTamed() && getHealth() >= getMaxHealth()
-                && !(value >= 2 && breedCooldownTicks <= 0 && loveTicks <= 0)) {
+                && !(breedCooldownTicks <= 0 && loveTicks <= 0)) {
             // Nothing for the food to do: it is neither hurt nor ready to breed.
             return InteractionResult.CONSUME;
         }
@@ -1814,11 +1924,17 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         }
     }
 
-    /** A charging boar kicks up a dust trail behind it, like a Charged Blackhide wearer. */
+    /** A charging boar kicks up dust and bits of the ground behind it. */
     private void chargeDustTrail() {
         if (tickCount % 2 == 0 && entityData.get(DATA_PHASE) == PHASE_CHARGE
                 && level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.1, getZ(), 1, 0.3, 0.0, 0.3, 0.01);
+            // Bits of whatever he is running over, as a sprinting player kicks up.
+            BlockState ground = serverLevel.getBlockState(getOnPos());
+            if (ground.getRenderShape() != net.minecraft.world.level.block.RenderShape.INVISIBLE) {
+                serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground),
+                        getX(), getY() + 0.1, getZ(), 8, 0.6, 0.05, 0.6, 0.1);
+            }
         }
     }
 
@@ -1849,8 +1965,11 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         tag.putBoolean("Baby", isBaby());
         tag.putInt("BabyTicks", babyTicks);
         tag.putBoolean("Sitting", sitting);
-        if (!saddleSlot.getItem(0).isEmpty()) {
-            tag.put("SaddleItem", saddleSlot.getItem(0).save(new CompoundTag()));
+        if (!gear.getItem(SHOE_SLOT).isEmpty()) {
+            tag.put("TrotterItem", gear.getItem(SHOE_SLOT).save(new CompoundTag()));
+        }
+        if (!gear.getItem(SADDLE_SLOT).isEmpty()) {
+            tag.put("SaddleItem", gear.getItem(SADDLE_SLOT).save(new CompoundTag()));
         }
     }
 
@@ -1875,7 +1994,8 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         ItemStack saddle = tag.contains("SaddleItem")
                 ? ItemStack.of(tag.getCompound("SaddleItem"))
                 : tag.getBoolean("Saddled") ? new ItemStack(Items.SADDLE) : ItemStack.EMPTY;
-        saddleSlot.setItem(0, saddle);
+        gear.setItem(SADDLE_SLOT, saddle);
+        gear.setItem(SHOE_SLOT, ItemStack.of(tag.getCompound("TrotterItem")));
         entityData.set(DATA_SADDLED, saddle.is(Items.SADDLE));
     }
 
@@ -2015,6 +2135,11 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         double walkSpeed = RIDDEN_BLOCKS_PER_TICK * (trait == 0.0F ? 1.0 : 1.0 + (trait - 1.0) * 0.3);
         boolean moving = player.zza != 0.0F || player.xxa != 0.0F;
         double target = !moving ? 0.0 : sprint ? sprintSpeed : walkSpeed;
+        // The step modifier is synced, so it tells the rider's client whether the shoes are on.
+        AttributeInstance step = getAttribute(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get());
+        if (step != null && step.getModifier(SHOE_STEP_ID) != null) {
+            target *= SHOE_PACE_BONUS;
+        }
         if (entityData.get(DATA_WINDED)) {
             // Winded after the ram: a crawl for a moment.
             target = Math.min(target, RIDDEN_WINDED_SPEED);
@@ -2301,8 +2426,10 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
-        if (!saddleSlot.getItem(0).isEmpty()) {
-            spawnAtLocation(saddleSlot.getItem(0));
+        for (int slot = 0; slot < gear.getContainerSize(); slot++) {
+            if (!gear.getItem(slot).isEmpty()) {
+                spawnAtLocation(gear.getItem(slot));
+            }
         }
     }
 
@@ -2438,6 +2565,12 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
             return state.setAndContinue(moved > RUN_CLIP_SPEED_THRESHOLD ? RUN : COMBAT_WALK);
         }
         if (entityData.get(DATA_FLEEING)) {
+            return state.setAndContinue(RUN);
+        }
+        // A tame boar coming up fast runs. The two thresholds stop it flickering between the clips.
+        double covered = Math.hypot(getX() - xo, getZ() - zo);
+        showingRun = isTamed() && covered > (showingRun ? 0.16 : 0.2);
+        if (showingRun) {
             return state.setAndContinue(RUN);
         }
         // Both walks play at the pace they were animated at.
@@ -2850,7 +2983,8 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
                 boar.startHeadbutt();
             }
             if (distance >= CHARGE_MIN_RANGE && distance <= CHARGE_MAX_RANGE && boar.chargeCooldownTicks <= 0
-                    && onGround && boar.getSensing().hasLineOfSight(target) && boar.getRandom().nextInt(15) == 0) {
+                    && onGround && boar.getSensing().hasLineOfSight(target) && boar.getRandom().nextInt(15) == 0
+                    && !OpenGroundChase.crossesFire(boar, target.position())) {
                 boar.beginWindup(target);
                 return;
             }
@@ -2973,6 +3107,7 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         private final MudsnoutBoar boar;
         private Player owner;
         private int repathTicks;
+        private double pace;
 
         private FollowOwnerGoal(MudsnoutBoar boar) {
             this.boar = boar;
@@ -2999,22 +3134,33 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         @Override
         public void start() {
             repathTicks = 0;
+            pace = FOLLOW_WALK_PACE;
         }
 
         @Override
         public void stop() {
             owner = null;
+            boar.catchingUp = false;
             boar.getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
         public void tick() {
             boar.getLookControl().setLookAt(owner, 10.0F, boar.getMaxHeadXRot());
+            boolean behind = boar.distanceToSqr(owner) > OWNER_CATCH_UP * OWNER_CATCH_UP;
+            pace = behind ? Math.min(FOLLOW_RUN_PACE, pace + FOLLOW_GATHER)
+                    : Math.max(FOLLOW_WALK_PACE, pace - FOLLOW_EASE);
+            boar.catchingUp = pace > 0.2;
             if (--repathTicks <= 0) {
                 repathTicks = 8 + boar.getRandom().nextInt(4);
-                boolean far = boar.distanceToSqr(owner) > OWNER_FOLLOW_FAR * OWNER_FOLLOW_FAR;
-                boar.getNavigation().moveTo(owner, far ? STALK_SPEED : FOLLOW_SPEED);
+                boar.getNavigation().moveTo(owner, groundSpeedModifier(pace));
             }
+            boar.getNavigation().setSpeedModifier(groundSpeedModifier(pace));
         }
     }
 
@@ -3292,8 +3438,9 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
             boar.getNavigation().stop();
             if (cycleTicks >= 0) {
                 cycleTicks++;
-                // The jaw closes on the grass three times in the clip.
-                if (cycleTicks == 12 || cycleTicks == 22 || cycleTicks == 32) {
+                // The jaw closes on the grass three times in the clip. Each crunch starts as it snaps
+                // shut (head at its lowest): waiting for the jaw to finish sounds late.
+                if (cycleTicks == 9 || cycleTicks == 19 || cycleTicks == 29) {
                     boar.biteGrass();
                 }
                 if (cycleTicks >= GRAZE_OVERLAY_TICKS) {

@@ -2,6 +2,21 @@
   "type": "minecraft:chest",
   "pools": [
     {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.08
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "name": "kingsandmonsters:gameplay/ogre_enchanted_book"
+        }
+      ]
+    },
+    {
       "rolls": {
         "min": 3,
         "max": 5,
@@ -125,7 +140,7 @@
               "function": "minecraft:set_count",
               "count": {
                 "min": 1,
-                "max": 3,
+                "max": 1,
                 "type": "minecraft:uniform"
               }
             }
@@ -178,11 +193,6 @@
         {
           "type": "minecraft:item",
           "name": "kingsandmonsters:ogre_tooth_necklace",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "kingsandmonsters:golden_ogre_tooth",
           "weight": 1
         },
         {

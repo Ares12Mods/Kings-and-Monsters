@@ -1,6 +1,18 @@
 {
   "replace": false,
   "values": [
-    "minecraft:swamp"
+    "minecraft:swamp",
+    {
+      "id": "nomansland:bayou",
+      "required": false
+    },
+    {
+      "id": "nomansland:bog",
+      "required": false
+    },
+    {
+      "id": "nomansland:dark_swamp",
+      "required": false
+    }
   ]
 }

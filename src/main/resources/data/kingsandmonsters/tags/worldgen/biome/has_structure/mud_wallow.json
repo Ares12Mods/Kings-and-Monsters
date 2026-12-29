@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    {
+      "id": "nomansland:prairie",
+      "required": false
+    },
+    {
+      "id": "nomansland:lavender_field",
+      "required": false
+    }
+  ]
+}

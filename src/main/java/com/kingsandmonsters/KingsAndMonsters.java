@@ -106,25 +106,16 @@ public class KingsAndMonsters {
     public static final RegistryObject<CreativeModeTab> KINGS_AND_MONSTERS_TAB =
             CREATIVE_MODE_TABS.register("kings_and_monsters_tab", () ->
                     CreativeModeTab.builder()
-                            .title(Component.translatable("itemGroup.kingsandmonsters"))
+                            .title(Component.translatable("itemGroup.kingsandmonsters.ogre_kingdom"))
                             .withTabsBefore(CreativeModeTabs.COMBAT)
                             .icon(() -> ModItems.OGRE_KINGS_CROWN.get().getDefaultInstance())
                             .displayItems((parameters, output) ->
-                                    ContentDisplayOrder.mainCreativeItems().forEach(output::accept))
-                            .build());
-
-    public static final RegistryObject<CreativeModeTab> KINGS_AND_MONSTERS_ARTIFACTS_TAB =
-            CREATIVE_MODE_TABS.register("kings_and_monsters_artifacts_tab", () ->
-                    CreativeModeTab.builder()
-                            .title(Component.translatable("itemGroup.kingsandmonsters.artifacts"))
-                            .withTabsBefore(KINGS_AND_MONSTERS_TAB.getKey())
-                            .icon(() -> ModItems.OGRE_TOOTH_NECKLACE.get().getDefaultInstance())
-                            .displayItems((parameters, output) ->
-                                    ContentDisplayOrder.artifactCreativeItems().forEach(output::accept))
+                                    ContentDisplayOrder.ogreCreativeItems().forEach(output::accept))
                             .build());
 
     public KingsAndMonsters() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        com.kingsandmonsters.tribute.GuildCompat.register();
         modEventBus.addListener(this::commonSetup);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modEventBus.addListener((FMLClientSetupEvent e) -> {
@@ -132,6 +123,7 @@ public class KingsAndMonsters {
                 e.enqueueWork(ClientEvents::registerItemProperties);
                 e.enqueueWork(ClientEvents::registerMenuScreens);
                 ClientEvents.registerClientRuntimeEvents();
+                ClientEvents.registerSpearStab(modEventBus);
             });
             modEventBus.addListener(ClientEvents::registerRenderers);
             modEventBus.addListener(ClientEvents::registerParticleProviders);
@@ -177,12 +169,15 @@ public class KingsAndMonsters {
         MinecraftForge.EVENT_BUS.addListener(BogIronProgression::onBlockBreak);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST,
                 BogIronEquipmentEvents::onRightClickBlock);
+        MinecraftForge.EVENT_BUS.addListener(com.kingsandmonsters.item.SpearStab::onItemAttributes);
         MinecraftForge.EVENT_BUS.addListener(CompendiumGrant::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(BogfumeRageEvents::onIncomingDamage);
         MinecraftForge.EVENT_BUS.addListener(CombatEffectEvents::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(CombatEffectEvents::onLivingHeal);
         MinecraftForge.EVENT_BUS.addListener(CombatEffectEvents::onLivingJump);
         MinecraftForge.EVENT_BUS.addListener(FreshMeatEvents::onLivingDrops);
+        MinecraftForge.EVENT_BUS.addListener(com.kingsandmonsters.compat.farmersdelight.FarmersDelightMeals::onEaten);
+        MinecraftForge.EVENT_BUS.addListener(com.kingsandmonsters.compat.farmersdelight.FarmersDelightMeals::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(CombatEffectEvents::onEffectApplicable);
         MinecraftForge.EVENT_BUS.addListener(BogrotSyncEvents::onEffectAdded);
         MinecraftForge.EVENT_BUS.addListener(BogrotSyncEvents::onEffectRemoved);
@@ -212,7 +207,6 @@ public class KingsAndMonsters {
         MinecraftForge.EVENT_BUS.addListener(OgreGearEvents::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(OgreGearEvents::onUseStart);
         MinecraftForge.EVENT_BUS.addListener(OgreGearEvents::onRightClickItem);
-        MinecraftForge.EVENT_BUS.addListener(OgreGearEvents::onBlockBreak);
         MinecraftForge.EVENT_BUS.addListener(ArtifactEvents::onKnockBack);
         MinecraftForge.EVENT_BUS.addListener(ArtifactEvents::onEntityJoinLevel);
         MinecraftForge.EVENT_BUS.addListener(ArtifactEvents::onIncomingDamage);
@@ -276,6 +270,11 @@ public class KingsAndMonsters {
         // Some values are needed while server resources and villager trades are
         // assembled, before per-world SERVER configs become available. Load the
         // server-authoritative settings at startup so those hooks can read them.
+        ConfigMigration.carryOver(modEventBus, "kingsandmonsters-server.toml", "Mob Config", Config.SPEC, Config.LEGACY);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            ConfigMigration.carryOver(modEventBus, "kingsandmonsters-client.toml", "showCustomTooltips",
+                    ClientConfig.SPEC, ClientConfig.LEGACY);
+        }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC, "kingsandmonsters-server.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, "kingsandmonsters-client.toml");
     }

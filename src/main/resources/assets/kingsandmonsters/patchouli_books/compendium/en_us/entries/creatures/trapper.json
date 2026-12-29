@@ -1,0 +1,29 @@
+{
+  "category": "kingsandmonsters:creatures",
+  "icon": "kingsandmonsters:bogjaw_trap",
+  "name": "Ogre Trapper",
+  "pages": [
+    {
+      "entity": "kingsandmonsters:ogre_trapper",
+      "offset": 0,
+      "scale": 0.75,
+      "text": "The Tribe's quick, mean hunter.",
+      "type": "patchouli:entity"
+    },
+    {
+      "text": "$(li)Fast swings and a bite that leaves you $(thing)Crippled$().$(li)Draws a knife when hurt.$(li)Sets or throws a Bogjaw Trap.",
+      "title": "In a Fight",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "A dust ring shows its reach. Stay outside it, or it pins you and leaves you bleeding.$(br2)$(thing)Drops$()$(li)Bog Iron Nuggets (now and then)$(li)Bogjaw Trap$(li)Trapper Knife (sometimes)",
+      "title": "The Trap",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(li)Place it, or use it on open air to throw it.$(li)Your own trap will not close on you.$(li)Hit it with a stick to pick it up. Anything else sets it off.",
+      "title": "Your Own Trap",
+      "type": "patchouli:text"
+    }
+  ]
+}

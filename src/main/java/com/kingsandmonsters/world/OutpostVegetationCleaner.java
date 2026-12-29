@@ -174,25 +174,30 @@ public final class OutpostVegetationCleaner {
                 return;
             }
             if (task.protectedBlocks().contains(packed)) {
+                // Our templates use none of these mods' blocks, so their growth on one of our
+                // positions arrived afterwards, such as a fallen cypress across a pool.
+                if (OptionalVegetationCompat.isModGrowth(initialState)) {
+                    level.setBlock(pos, initialState.getFluidState().createLegacyBlock(), UPDATE_FLAGS);
+                }
                 return;
             }
             BlockState state = level.getBlockState(pos);
             if (task.structureBox().isInside(pos) && isStructureIntrusion(state)) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS);
-            } else if (isTreePart(state, task.swamp())) {
+            } else if (task.structureBox().isInside(pos) && isTreePart(state, task.swamp())) {
                 if (removableTrees.add(packed)) {
                     open.add(pos.immutable());
                 }
             } else if (OutpostTerrainCleaner.isSmallVegetation(state)
                     && !(task.keepNaturalGround() && !task.protectedBlocks().contains(pos.below().asLong()))) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS);
+                level.setBlock(pos, state.getFluidState().createLegacyBlock(), UPDATE_FLAGS);
             }
         });
 
         while (!open.isEmpty() && removableTrees.size() < MAX_CONNECTED_TREE_BLOCKS) {
             BlockPos current = open.removeFirst();
             for (BlockPos neighbor : sixNeighbors(current)) {
-                if (!task.searchBox().isInside(neighbor)) {
+                if (!task.structureBox().isInside(neighbor)) {
                     continue;
                 }
                 long packed = neighbor.asLong();
@@ -210,6 +215,20 @@ public final class OutpostVegetationCleaner {
             BlockPos pos = BlockPos.of(packed);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS);
         }
+
+        // Anything from a supported mod that lost its support goes too, such as fruit under cleared
+        // leaves or a shelf mushroom on a cleared trunk.
+        boolean[] fell = new boolean[1];
+        do {
+            fell[0] = false;
+            forEach(task.searchBox(), cursor, pos -> {
+                BlockState state = level.getBlockState(pos);
+                if (!task.protectedBlocks().contains(pos.asLong())
+                        && OptionalVegetationCompat.isStrandedModBlock(state, level, pos)) {
+                    fell[0] = level.setBlock(pos, state.getFluidState().createLegacyBlock(), UPDATE_FLAGS) || fell[0];
+                }
+            });
+        } while (fell[0]);
 
         // Acorns are placed beneath natural oak leaves during decoration. When those leaves are
         // removed for a clearing, clean up only the acorns that have lost their support.
@@ -230,6 +249,8 @@ public final class OutpostVegetationCleaner {
                 || OptionalVegetationCompat.isWildscapesTreeBlock(state)
                 || state.is(BlockTags.LEAVES)
                 || state.is(Blocks.VINE)
+                || state.is(Blocks.RED_MUSHROOM_BLOCK)
+                || OptionalVegetationCompat.isModMushroomBlock(state)
                 || swamp && (OptionalVegetationCompat.isCutVine(state)
                 || OptionalVegetationCompat.isShelfMushroomBlock(state)
                 || state.is(Blocks.MUSHROOM_STEM)

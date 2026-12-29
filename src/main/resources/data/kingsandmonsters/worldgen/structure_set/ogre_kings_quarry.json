@@ -6,19 +6,17 @@
     }
   ],
   "placement": {
-    "type": "kingsandmonsters:fort_neighbor_random_spread",
-    "spacing": 32,
-    "separation": 12,
+    "type": "kingsandmonsters:multi_exclusion_random_spread",
+    "spacing": 16,
+    "separation": 6,
+    "min_spawn_chunks": 200,
     "salt": 1829437124,
-    "frequency": 0.8,
-    "fort_spacing": 36,
-    "fort_separation": 12,
-    "fort_salt": 1829437114,
-    "fort_spawn_exclusion_chunks": 128,
-    "fort_minimum_spacing_chunks": 80,
-    "min_distance_chunks": 18,
-    "max_distance_chunks": 60,
+    "frequency": 1.0,
     "exclusion_zones": [
+      {
+        "other_set": "kingsandmonsters:ogre_kings_fort",
+        "chunk_count": 16
+      },
       {
         "other_set": "kingsandmonsters:ogre_outpost_plains",
         "chunk_count": 6

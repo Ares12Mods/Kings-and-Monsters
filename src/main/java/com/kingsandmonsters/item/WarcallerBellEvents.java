@@ -57,7 +57,9 @@ public final class WarcallerBellEvents {
                 ? player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(RADIUS),
                         mob -> mob instanceof Enemy
                                 && mob.isAlive()
-                                && !mob.getType().is(Tags.EntityTypes.BOSSES))
+                                && !mob.getType().is(Tags.EntityTypes.BOSSES)
+                                // Sealed in a cave below or behind a wall doesn't count.
+                                && mob.hasLineOfSight(player))
                 : List.of();
 
         if (wearingBell && player.tickCount % 20 == 0) {

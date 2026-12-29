@@ -2,7 +2,7 @@
   "parent": "kingsandmonsters:tribute/first_tribute",
   "display": {
     "icon": {
-      "item": "kingsandmonsters:grunt_captain_banner",
+      "item": "kingsandmonsters:gold_coin",
       "nbt": "{BlockEntityTag:{Patterns:[{Pattern:\"kmg\",Color:0}]}}"
     },
     "title": {

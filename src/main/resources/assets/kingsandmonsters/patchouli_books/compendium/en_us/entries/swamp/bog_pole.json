@@ -1,24 +1,24 @@
 {
-  "name": "Bog Pole",
   "category": "kingsandmonsters:swamp",
   "icon": "kingsandmonsters:bog_toad_skin",
+  "name": "Bog Pole",
   "pages": [
     {
-      "type": "patchouli:text",
-      "text": "Bog Poles are the young of the Bog Toad. They live in the swamp's shallows and swim in small schools of one or two. A pole never fights; when something threatens it, the pole bolts for deep water, and if it is stranded on land it runs for the nearest pool."
-    },
-    {
-      "type": "patchouli:entity",
       "entity": "kingsandmonsters:bog_pole",
-      "scale": 1.5,
-      "offset": 0.0,
-      "rotate": true,
-      "text": "Harmless, and gone the moment you reach for it."
+      "offset": -0.12,
+      "scale": 0.6,
+      "text": "A young Bog Toad. Harmless.",
+      "type": "patchouli:entity"
     },
     {
-      "type": "patchouli:text",
-      "title": "Growing Up",
-      "text": "Left alone, a pole stays a pole for about an hour before it becomes a full Bog Toad. Feeding it cod, salmon or tropical fish speeds this along.$(br2)If adult toads already crowd the area, the pole waits and tries again a minute later. A swamp only ever fills so far."
+      "text": "$(li)Swims in ones and twos.$(li)Flees from danger.$(li)Grows into a toad in about 20 minutes.$(li)Fish makes it grow faster.",
+      "title": "Habits",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(li)Bog Toad Skin$(li)Bog Toad Venom (sometimes)",
+      "title": "Drops",
+      "type": "patchouli:text"
     }
   ]
 }

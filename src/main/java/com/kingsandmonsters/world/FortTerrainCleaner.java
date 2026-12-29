@@ -125,6 +125,7 @@ public final class FortTerrainCleaner {
                 || state.is(Blocks.SAND)
                 || state.is(Blocks.RED_SAND)
                 || OptionalTerrainCompat.isCreateAsurine(state)
+                || OptionalVegetationCompat.isModSoil(state)
                 || state.is(BlockTags.BASE_STONE_OVERWORLD);
     }
 }

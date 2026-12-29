@@ -35,12 +35,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** The gifts of the gear the Ogre King sells: the helm and loincloth bonuses, the Jaw's bite and the Timber axe. */
+/** The gifts of the gear the Ogre King sells: the helm and loincloth bonuses, the Jaw's bite. */
 public final class OgreGearEvents {
     private static final int LOINCLOTH_REFRESH_TICKS = 20;
     private static final int LOINCLOTH_EFFECT_TICKS = 60;
-    private static final int MAX_TIMBER_LOGS = 128;
-    private static final String TIMBER_ACTIVE = "KingsAndMonstersTimberActive";
 
     private OgreGearEvents() {}
 
@@ -128,57 +126,5 @@ public final class OgreGearEvents {
         return CuriosApi.getCuriosInventory(player)
                 .map(inventory -> inventory.findFirstCurio(ModItems.OGRE_STOMACH.get()).isPresent())
                 .orElse(false);
-    }
-
-    /** The Timber enchantment: chopping a log with it fells every log connected to it. Sneak to chop just one. */
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)
-                || event.isCanceled()
-                || player.isShiftKeyDown()
-                || player.getPersistentData().getBoolean(TIMBER_ACTIVE)
-                || !event.getState().is(BlockTags.LOGS)) {
-            return;
-        }
-        ServerLevel level = player.serverLevel();
-        ItemStack tool = player.getMainHandItem();
-        if (ModEnchantmentEffects.level(level, tool, ModEnchantments.TIMBER) <= 0) {
-            return;
-        }
-
-        player.getPersistentData().putBoolean(TIMBER_ACTIVE, true);
-        try {
-            for (BlockPos log : connectedLogs(level, event.getPos())) {
-                if (player.getMainHandItem().isEmpty()) {
-                    break;
-                }
-                player.gameMode.destroyBlock(log);
-            }
-        } finally {
-            player.getPersistentData().remove(TIMBER_ACTIVE);
-        }
-    }
-
-    /** Every log touching the one chopped, diagonals included, so branching trees come down whole. */
-    private static List<BlockPos> connectedLogs(ServerLevel level, BlockPos origin) {
-        List<BlockPos> found = new ArrayList<>();
-        Set<BlockPos> seen = new HashSet<>();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        seen.add(origin);
-        queue.add(origin);
-        while (!queue.isEmpty() && found.size() < MAX_TIMBER_LOGS) {
-            BlockPos at = queue.poll();
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        BlockPos next = at.offset(dx, dy, dz);
-                        if (seen.add(next) && level.getBlockState(next).is(BlockTags.LOGS)) {
-                            found.add(next);
-                            queue.add(next);
-                        }
-                    }
-                }
-            }
-        }
-        return found;
     }
 }

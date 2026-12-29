@@ -186,12 +186,6 @@ public final class ClientTooltipEvents {
         }
     }
 
-    /** A bog iron axe the King has enchanted carries Timber; any item with the enchantment counts. */
-    private static boolean hasTimber(ItemStack stack) {
-        return EnchantmentHelper.getEnchantments(stack).keySet().stream()
-                .anyMatch(enchantment -> enchantment == ModEnchantments.TIMBER.get());
-    }
-
     private static void addNewOgreItemAbilities(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
         if (stack.is(ModItems.BOGSTEEL_CHESTPLATE.get())) {
@@ -208,15 +202,7 @@ public final class ClientTooltipEvents {
                     .withStyle(ChatFormatting.GOLD));
             event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.ogre_loincloth.effect")
                     .withStyle(ChatFormatting.BLUE));
-        } else if (hasTimber(stack)) {
-            event.getToolTip().add(Component.empty());
-            event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.timber.title")
-                    .withStyle(ChatFormatting.GOLD));
-            event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.timber.effect")
-                    .withStyle(ChatFormatting.BLUE));
-            event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.timber.sneak")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        } else if (stack.is(ModItems.SKINNING_KNIFE.get())) {
+        } else if (stack.is(ModItems.SKINNING_KNIFE.get()) || stack.is(ModItems.TRAPPER_KNIFE.get())) {
             event.getToolTip().add(Component.empty());
             event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.skinning_knife.hamstring")
                     .withStyle(ChatFormatting.GOLD));
@@ -224,9 +210,19 @@ public final class ClientTooltipEvents {
                     .withStyle(ChatFormatting.BLUE));
             event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.skinning_knife.cooldown")
                     .withStyle(ChatFormatting.DARK_GRAY));
-            event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.skinning_knife.fresh")
-                    .withStyle(ChatFormatting.GOLD));
-            event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.skinning_knife.fresh.effect")
+            if (stack.is(ModItems.SKINNING_KNIFE.get())) {
+                event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.skinning_knife.fresh")
+                        .withStyle(ChatFormatting.GOLD));
+                event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.skinning_knife.fresh.effect")
+                        .withStyle(ChatFormatting.BLUE));
+            }
+        } else if (stack.is(ModItems.BOGJAW_TRAP.get())) {
+            event.getToolTip().add(Component.empty());
+            event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.bogjaw_trap.effect")
+                    .withStyle(ChatFormatting.BLUE));
+        } else if (stack.is(ModItems.IRON_TROTTER_SHOES.get())) {
+            event.getToolTip().add(Component.empty());
+            event.getToolTip().add(Component.translatable("tooltip.kingsandmonsters.iron_trotter_shoes.effect")
                     .withStyle(ChatFormatting.BLUE));
         } else if (stack.is(ModItems.BOAR_CALLING_HORN.get())) {
             event.getToolTip().add(Component.empty());
@@ -308,6 +304,9 @@ public final class ClientTooltipEvents {
         else if (stack.is(ModItems.MUDSNOUT_TUSK.get())) lore = "Polished smooth by roots, rocks, and poor decisions.";
         else if (stack.is(ModItems.RAW_TOAD_LEG.get())) lore = "Fresh from the bog, and best kept far from an open wound.";
         else if (stack.is(ModItems.COOKED_TOAD_LEG.get())) lore = "Cooking fixes the bog. Mostly.";
+        else if (stack.is(ModItems.BOG_IRON_NUGGET.get())) lore = "A bead of bog iron. Nine make an ingot.";
+        else if (stack.is(ModItems.BOGJAW_TRAP.get())) lore = "The Trapper's favourite way to meet people.";
+        else if (stack.is(ModItems.TRAPPER_KNIFE.get())) lore = "Notched from years of skinning whatever the traps caught.";
         else if (stack.is(ModItems.TOAD_STEW.get())) lore = "A bog-toad broth thick enough to put iron in an ogre's belly.";
         else if (stack.is(ModItems.RAW_MUDSNOUT_HAUNCH.get())) lore = "A heavy cut of wild boar, bone and all.";
         else if (stack.is(ModItems.ROASTED_MUDSNOUT_HAUNCH.get())) lore = "Meat on the inside, a lifetime of chewing on the bone left over.";
@@ -710,7 +709,11 @@ public final class ClientTooltipEvents {
                 || stack.is(ModItems.HUNTERS_SPEAR.get())
                 || stack.is(ModItems.SKINNING_KNIFE.get())
                 || stack.is(ModItems.BOAR_CALLING_HORN.get())
+                || stack.is(ModItems.IRON_TROTTER_SHOES.get())
+                || stack.is(ModItems.BOG_IRON_NUGGET.get())
                 || stack.is(ModItems.BONE_CLUB.get())
+                || stack.is(ModItems.BOGJAW_TRAP.get())
+                || stack.is(ModItems.TRAPPER_KNIFE.get())
                 || stack.is(ModItems.OGRE_KINGS_CROWN.get())
                 || stack.is(ModItems.KINGS_CLEAVER.get())
                 || stack.is(ModItems.OGRE_KINGS_CLUB.get())

@@ -1,5 +1,6 @@
 package com.kingsandmonsters.entity;
 
+import net.minecraft.world.level.block.LeavesBlock;
 import com.kingsandmonsters.advancement.RoyalAdvancementEvents;
 import com.kingsandmonsters.api.patrol.PatrolTier;
 import com.kingsandmonsters.item.ItemAttributes;
@@ -119,6 +120,8 @@ public class OgreGrunt extends Monster implements GeoEntity {
     // How close an ogre has to be before it asks a coin-holder for the toll, and how many lines it has.
     private static final double TOLL_RANGE = 10.0;
     private static final int TOLL_LINES = 5;
+    // Set on a player once any ogre has given them the close-up talk for their first toll.
+    private static final String TOLL_INTRODUCTION_TAG = "KingsAndMonstersTollIntroduction";
     private static final String ROYAL_PATROL_GRUNTS_SPAWNED_TAG = "KingsAndMonstersRoyalPatrolGruntsSpawned";
     private static final String ROYAL_PATROL_ARCHERS_SPAWNED_TAG = "KingsAndMonstersRoyalPatrolArchersSpawned";
     private static final int ROYAL_PATROL_GRUNT_COUNT = 2;
@@ -764,6 +767,7 @@ public class OgreGrunt extends Monster implements GeoEntity {
             tickMerchantGuardOrphan();
             tickOutpostPlayerDetection();
             tickOutpostCombatLeash();
+            tickLeafClearing();
             entityData.set(DATA_BOOSTED_MOVEMENT, hasRunSpeedEffect());
             updateIntendedMovementState();
             tickGroundRippleCombat();
@@ -774,6 +778,25 @@ public class OgreGrunt extends Monster implements GeoEntity {
                 tickSmackStrike();
             }
             deployRoyalPatrolSquadIfNeeded();
+        }
+    }
+
+    /**
+     * Ogres are too tall for low branches, which stop them and hide their target from them, so in a
+     * fight they tear through leaves the way a ravager does, placed ones included.
+     */
+    private void tickLeafClearing() {
+        if (getTarget() == null || tickCount % 5 != 0 || isDeadOrDying()
+                || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+            return;
+        }
+        AABB reach = getBoundingBox().inflate(1.0, 0.0, 1.0);
+        for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(reach.minX), Mth.floor(reach.minY),
+                Mth.floor(reach.minZ), Mth.floor(reach.maxX), Mth.floor(reach.maxY + 0.5), Mth.floor(reach.maxZ))) {
+            BlockState state = level().getBlockState(pos);
+            if (state.getBlock() instanceof LeavesBlock) {
+                level().destroyBlock(pos, true, this);
+            }
         }
     }
 
@@ -945,7 +968,8 @@ public class OgreGrunt extends Monster implements GeoEntity {
 
     private boolean isTerritorialInvader(LivingEntity target) {
         // Every ogre in the camp turns on an infected one, not just the captains.
-        return !isMerchantGuard() && (isTerritorialInvaderType(target) || target instanceof PlagueOgre);
+        return !isMerchantGuard() && (isTerritorialInvaderType(target) || target instanceof PlagueOgre
+               );
     }
 
     /** What the Tribe treats as an intruder on its land; a boar carrying an ogre jockey hunts the same things. */
@@ -1036,7 +1060,7 @@ public class OgreGrunt extends Monster implements GeoEntity {
      * while its anger is still low. Whoever just struck this ogre is the exception. The Plague
      * Ogres and the awake King are not part of the peace.
      */
-    private boolean tribeIsAppeasedWith(LivingEntity target) {
+    protected final boolean tribeIsAppeasedWith(LivingEntity target) {
         if (!(target instanceof Player player)
                 || this instanceof PlagueOgre || this instanceof OgreLord || royalTrialOgre
                 || !(level() instanceof ServerLevel server)
@@ -1081,8 +1105,18 @@ public class OgreGrunt extends Monster implements GeoEntity {
             coin.shrink(1);
         }
         TributeManager.grantTollPass(payer.serverLevel(), payer.getUUID());
+        TributeManager.addFavor(payer.serverLevel(), payer, TributeManager.TOLL_FAVOR);
         RoyalAdvancementEvents.awardPath(payer, "tribute/toll_paid");
         playAmbientSound();
+        // The first toll a player pays gets the close-up talk, whichever ogre takes it.
+        if (payer.addTag(TOLL_INTRODUCTION_TAG)) {
+            openTollDialogue(payer, true);
+            return;
+        }
+        if (this instanceof OgreGuard guard && guard.isGateGuard()) {
+            payer.displayClientMessage(Component.translatable("dialogue.kingsandmonsters.gate_guard.toll_repeat"), true);
+            return;
+        }
         payer.sendSystemMessage(Component.empty()
                 .append(getDisplayName().copy().withStyle(ChatFormatting.GOLD))
                 .append(Component.literal(": ")
@@ -1109,8 +1143,34 @@ public class OgreGrunt extends Monster implements GeoEntity {
 
     /** A captain stops where he stands and faces whoever is talking to him. */
     public void beginErrandTalk(ServerPlayer player) {
+        beginDialogueTalk(player, ERRAND_TALK_MAX_TICKS);
+    }
+
+    /** Stops him in front of the player and opens the toll close-up: the hut warning, or the trusted line. */
+    protected final void openTollDialogue(ServerPlayer player, boolean paid) {
+        beginDialogueTalk(player, 20L * 10);
+        boolean trusted = TributeManager.isAppeased(player.serverLevel(), player.getUUID())
+                && !TributeManager.isProvoked(player.serverLevel(), player.getUUID());
+        ModNetwork.sendToPlayer(player, new com.kingsandmonsters.network.GuardDialoguePayload(getId(), paid, trusted, workGiver()));
+    }
+
+    /** A camp with a captain sends people to him; the King's fort, or a camp without one, to the King. */
+    private int workGiver() {
+        if (!level().getEntitiesOfClass(OgreLord.class, getBoundingBox().inflate(96.0)).isEmpty()) {
+            return com.kingsandmonsters.network.GuardDialoguePayload.KING;
+        }
+        if (isCaptainRank() && !(this instanceof PlagueOgre)) {
+            return com.kingsandmonsters.network.GuardDialoguePayload.SPEAKER;
+        }
+        return level().getEntitiesOfClass(OgreGrunt.class, getBoundingBox().inflate(48.0),
+                ogre -> ogre.isAlive() && ogre.isCaptainRank() && !(ogre instanceof OgreLord)
+                        && !(ogre instanceof PlagueOgre) && !ogre.isArmyAlly()).isEmpty()
+                ? com.kingsandmonsters.network.GuardDialoguePayload.KING : com.kingsandmonsters.network.GuardDialoguePayload.CAPTAIN;
+    }
+
+    protected final void beginDialogueTalk(ServerPlayer player, long durationTicks) {
         errandTalkPlayer = player.getUUID();
-        errandTalkUntil = level().getGameTime() + ERRAND_TALK_MAX_TICKS;
+        errandTalkUntil = level().getGameTime() + durationTicks;
         // He turns to the player through ErrandTalkGoal's look control rather than snapping round.
         getNavigation().stop();
     }
@@ -1179,24 +1239,17 @@ public class OgreGrunt extends Monster implements GeoEntity {
                 && tribeIsAppeasedWith(player);
     }
 
-    /** A captain takes the coins held out to him as tribute, or, empty-handed, offers an errand. */
+    /** A captain offers an errand. Coins buy passage from the tribe, never its favor. */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        ItemStack held = player.getItemInHand(hand);
-        if (isCaptainRank() && !(this instanceof PlagueOgre) && !held.is(ModItems.GOLD_COIN.get())
+
+        if (isCaptainRank() && !(this instanceof PlagueOgre)
                 && !player.isSecondaryUseActive() && player instanceof ServerPlayer talker
                 && canGiveErrandsTo(talker)) {
             QuestManager.open(talker, this);
             return InteractionResult.SUCCESS;
         }
-        if (!isCaptainRank() || this instanceof PlagueOgre || !held.is(ModItems.GOLD_COIN.get())) {
-            return super.mobInteract(player, hand);
-        }
-        if (player instanceof ServerPlayer giver) {
-            TributeManager.offerCoins(giver, held);
-            playSound(SoundEvents.ARMOR_EQUIP_GOLD, 1.0F, 0.8F);
-        }
-        return InteractionResult.SUCCESS;
+        return super.mobInteract(player, hand);
     }
 
     private void tickOutpostCombatLeash() {
@@ -1448,7 +1501,9 @@ public class OgreGrunt extends Monster implements GeoEntity {
         super.readAdditionalSaveData(tag);
         royalPatrolSquadLeader = tag.getBoolean(ROYAL_PATROL_SQUAD_TAG);
         outpostReinforcementSquadLeader = tag.getBoolean(OUTPOST_REINFORCEMENT_SQUAD_TAG);
-        royalTrialOgre = tag.getBoolean(ROYAL_TRIAL_OGRE_TAG);
+        // The fort's tower archers are tagged by its spawners too, but they are lookouts, not one of the
+        // King's trials: they honour coins and favour like any other ogre.
+        royalTrialOgre = tag.getBoolean(ROYAL_TRIAL_OGRE_TAG) && !(this instanceof OgreArcher);
         strayHitterId = tag.hasUUID("StrayHitter") ? tag.getUUID("StrayHitter") : null;
         fightsToTheDeath = strayHitterId != null;
         armyOwnerId = tag.hasUUID(ARMY_OWNER_TAG) ? tag.getUUID(ARMY_OWNER_TAG) : null;

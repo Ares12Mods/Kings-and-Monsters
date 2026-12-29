@@ -81,6 +81,9 @@ public class ModItems {
     public static final RegistryObject<Item> BOG_IRON_INGOT = ITEMS.register("bog_iron",
             () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<Item> BOG_IRON_NUGGET = ITEMS.register("bog_iron_nugget",
+            () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<Item> RAW_BOG_IRON = ITEMS.register("raw_bog_iron",
             () -> new Item(new Item.Properties()));
 
@@ -122,6 +125,16 @@ public class ModItems {
     public static final RegistryObject<BoneBrothItem> BONE_BROTH = ITEMS.register("bone_broth",
             () -> new BoneBrothItem(new Item.Properties().stacksTo(1)
                     .food(new FoodProperties.Builder().nutrition(8).saturationMod(0.8F).alwaysEat().build())));
+    /** Fitted in a tame Mudsnout's second gear slot; lets it walk up two-block ledges. */
+    public static final RegistryObject<Item> IRON_TROTTER_SHOES = ITEMS.register("iron_trotter_shoes",
+            () -> new Item(new Item.Properties().stacksTo(1)) {
+                // Only a boar can be shod, and a shod one stays on top of powder snow.
+                @Override
+                public boolean canWalkOnPowderedSnow(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity wearer) {
+                    return wearer instanceof com.kingsandmonsters.entity.MudsnoutBoar;
+                }
+            });
+
     public static final RegistryObject<BoarCallingHornItem> BOAR_CALLING_HORN = ITEMS.register("boar_calling_horn",
             () -> new BoarCallingHornItem(new Item.Properties().durability(64)));
     public static final RegistryObject<SkinningKnifeItem> SKINNING_KNIFE = ITEMS.register("skinning_knife",
@@ -220,7 +233,8 @@ public class ModItems {
                 modifier("brute_heart_knockback_res", 0.2, AttributeModifier.Operation.ADDITION));
         return new CurioItem(new Item.Properties().stacksTo(1), builder.build(), curioTooltip("Charm",
                 Component.literal("+2 Max Hearts").withStyle(ChatFormatting.BLUE),
-                Component.literal("+20% Knockback Resistance").withStyle(ChatFormatting.BLUE)
+                Component.literal("+20% Knockback Resistance").withStyle(ChatFormatting.BLUE),
+                Component.literal("+5% Size").withStyle(ChatFormatting.BLUE)
         ));
     });
 
@@ -283,11 +297,11 @@ public class ModItems {
      * armor point values, so bog iron matches that defense and lands between them on durability and
      * toughness.
      *
-     * Defense:    Helmet 3 | Chestplate 8 | Leggings 6 | Boots 3
+     * Defense:    Helmet 3 | Chestplate 8 | Leggings 6 | Boots 2
      * Durability: multiplier 35  (diamond uses 33, netherite uses 37)
      */
-    public static final ArmorMaterial BOG_IRON = new ModArmorMaterial("bog_iron", 3, 8, 6, 3, 12,
-            SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(BOG_IRON_INGOT.get()), 2.0f, 0.05f);
+    public static final ArmorMaterial BOG_IRON = new ModArmorMaterial("bog_iron", 3, 8, 6, 2, 12,
+            SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(BOG_IRON_INGOT.get()), 1.5f, 0.0f);
 
     /** Gold-level protection, 1 armor toughness, and the durability of a Bog Iron helmet. */
     public static final ArmorMaterial OGRE_KINGS_CROWN_MATERIAL = new ModArmorMaterial("ogre_kings_crown",
@@ -481,14 +495,14 @@ public class ModItems {
         builder.put(Attributes.ATTACK_DAMAGE, modifier("brute_gauntlets_damage", 2.0, AttributeModifier.Operation.ADDITION));
         builder.put(Attributes.ATTACK_KNOCKBACK, modifier("brute_gauntlets_knockback", 0.5, AttributeModifier.Operation.ADDITION));
         builder.put(Attributes.KNOCKBACK_RESISTANCE, modifier("brute_gauntlets_knockback_res", 0.15, AttributeModifier.Operation.ADDITION));
-        builder.put(Attributes.ATTACK_SPEED, modifier("brute_gauntlets_speed", -0.05, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        builder.put(Attributes.ATTACK_SPEED, modifier("brute_gauntlets_speed", -0.10, AttributeModifier.Operation.MULTIPLY_TOTAL));
         return new BruteGauntletsItem(new Item.Properties().stacksTo(1), builder.build(), curioTooltip("Hands",
                 Component.literal("+2 Armor").withStyle(ChatFormatting.BLUE),
                 Component.literal("+1 Armor Toughness").withStyle(ChatFormatting.BLUE),
                 Component.literal("+2 Attack Damage").withStyle(ChatFormatting.BLUE),
                 Component.literal("+0.5 Attack Knockback").withStyle(ChatFormatting.BLUE),
                 Component.literal("+15% Knockback Resistance").withStyle(ChatFormatting.BLUE),
-                Component.literal("-5% Attack Speed").withStyle(ChatFormatting.RED)
+                Component.literal("-10% Attack Speed").withStyle(ChatFormatting.RED)
         ));
     });
 
@@ -552,8 +566,8 @@ public class ModItems {
             () -> new BogjawTrapItem(new Item.Properties().stacksTo(16)));
 
     // The knife the Trapper draws when hurt. No recipe, no tab: the only way to get one is from him, and it comes worn.
-    public static final RegistryObject<Item> TRAPPER_KNIFE = ITEMS.register("trapper_knife",
-            () -> new Item(new Item.Properties().durability(180)));
+    public static final RegistryObject<SkinningKnifeItem> TRAPPER_KNIFE = ITEMS.register("trapper_knife",
+            () -> new SkinningKnifeItem(Tiers.IRON, new Item.Properties().durability(180)));
     static {
         ItemAttributes.mainHand(TRAPPER_KNIFE, 5.0, -1.8);
     }

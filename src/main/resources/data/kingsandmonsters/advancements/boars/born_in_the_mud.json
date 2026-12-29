@@ -2,7 +2,7 @@
   "parent": "kingsandmonsters:boars/swine_friend",
   "display": {
     "icon": {
-      "item": "kingsandmonsters:mudsnout_tusk"
+      "item": "minecraft:mud"
     },
     "title": {
       "translate": "advancement.kingsandmonsters.born_in_the_mud.title"

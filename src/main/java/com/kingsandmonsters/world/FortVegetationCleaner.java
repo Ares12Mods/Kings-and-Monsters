@@ -114,7 +114,7 @@ public final class FortVegetationCleaner {
         while (!open.isEmpty() && removable.size() < MAX_CONNECTED_TREE_BLOCKS) {
             BlockPos current = open.removeFirst();
             for (BlockPos neighbor : sixNeighbors(current)) {
-                if (!task.searchBox().isInside(neighbor)) {
+                if (!task.structureBox().isInside(neighbor)) {
                     continue;
                 }
 
@@ -143,6 +143,13 @@ public final class FortVegetationCleaner {
             // it throughout the footprint and immediate exterior buffer even if overlap capture
             // incorrectly classified that position as authored.
             BlockState initialState = level.getBlockState(pos);
+            // Our templates use none of these mods' blocks, so their growth on one of our positions
+            // arrived afterwards, such as a fallen cypress across a pool.
+            if (task.protectedBlocks().contains(pos.asLong())
+                    && OptionalVegetationCompat.isModGrowth(initialState)) {
+                level.setBlock(pos, initialState.getFluidState().createLegacyBlock(), UPDATE_FLAGS);
+                return;
+            }
             if (initialState.is(Blocks.MOSS_CARPET)
                     || initialState.is(Blocks.VINE)
                     || OptionalVegetationCompat.isCutVine(initialState)
@@ -153,11 +160,26 @@ public final class FortVegetationCleaner {
             if (task.structureBox().isInside(pos)
                     && !task.protectedBlocks().contains(pos.asLong())) {
                 BlockState state = level.getBlockState(pos);
-                if (isStructureIntrusion(state) || isUnsupportedDecoration(level, pos, state)) {
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS);
+                boolean onOurFloor = OptionalVegetationCompat.isModPlant(state)
+                        && task.protectedBlocks().contains(pos.below().asLong());
+                if (isStructureIntrusion(state) || onOurFloor || isUnsupportedDecoration(level, pos, state)) {
+                    level.setBlock(pos, state.getFluidState().createLegacyBlock(), UPDATE_FLAGS);
                 }
             }
         });
+
+        // Modded blocks around the site that lost their support, such as fruit under cleared leaves.
+        boolean[] fell = new boolean[1];
+        do {
+            fell[0] = false;
+            forEach(task.searchBox(), cursor, pos -> {
+                BlockState state = level.getBlockState(pos);
+                if (!task.protectedBlocks().contains(pos.asLong())
+                        && OptionalVegetationCompat.isStrandedModBlock(state, level, pos)) {
+                    fell[0] = level.setBlock(pos, state.getFluidState().createLegacyBlock(), UPDATE_FLAGS) || fell[0];
+                }
+            });
+        } while (fell[0]);
     }
 
     private static boolean isTreePart(BlockState state) {
@@ -169,6 +191,8 @@ public final class FortVegetationCleaner {
                 || OptionalVegetationCompat.isShelfMushroomBlock(state)
                 || state.is(Blocks.MUSHROOM_STEM)
                 || state.is(Blocks.BROWN_MUSHROOM_BLOCK)
+                || state.is(Blocks.RED_MUSHROOM_BLOCK)
+                || OptionalVegetationCompat.isModMushroomBlock(state)
                 || state.is(Blocks.MANGROVE_ROOTS)
                 || state.is(Blocks.MUDDY_MANGROVE_ROOTS)
                 || state.is(Blocks.HANGING_ROOTS);

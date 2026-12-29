@@ -21,6 +21,11 @@ public final class ModEnchantments {
     public static final DeferredRegister<Enchantment> ENCHANTMENTS =
             DeferredRegister.create(ForgeRegistries.ENCHANTMENTS, KingsAndMonsters.MODID);
 
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> THICKHIDE_ITEMS =
+            net.minecraft.tags.ItemTags.create(new net.minecraft.resources.ResourceLocation(KingsAndMonsters.MODID, "enchantable/thickhide"));
+
     public static final RegistryObject<Enchantment> BARBED = ENCHANTMENTS.register("barbed",
             () -> new ModEnchantment(Enchantment.Rarity.COMMON, EquipmentSlot.MAINHAND, 2,
                     8, 10, 35, 10, ModEnchantments::isHuntersSpear));
@@ -40,10 +45,6 @@ public final class ModEnchantments {
     public static final RegistryObject<Enchantment> BRIGHTWICK = ENCHANTMENTS.register("brightwick",
             () -> new ModEnchantment(Enchantment.Rarity.UNCOMMON, EquipmentSlot.HEAD, 3,
                     5, 10, 30, 10, stack -> stack.is(ModItems.CANDLE_HELMET.get())));
-
-    public static final RegistryObject<Enchantment> TIMBER = ENCHANTMENTS.register("timber",
-            () -> new ModEnchantment(Enchantment.Rarity.VERY_RARE, EquipmentSlot.MAINHAND, 1,
-                    50, 0, 50, 0, stack -> stack.is(ModItems.BOG_IRON_AXE.get())));
 
     private ModEnchantments() {}
 
@@ -68,6 +69,16 @@ public final class ModEnchantments {
                 || other == Enchantments.RIPTIDE;
     }
 
+    public static final RegistryObject<Enchantment> THICKHIDE = ENCHANTMENTS.register("thickhide",
+            () -> new ModEnchantment(Enchantment.Rarity.RARE, ARMOR_SLOTS, 3,
+                    15, 10, 40, 10, stack -> stack.getItem() instanceof net.minecraft.world.item.ArmorItem
+                            || stack.is(THICKHIDE_ITEMS)));
+
+    public static final RegistryObject<Enchantment> LUNGE = ENCHANTMENTS.register("lunge",
+            () -> new ModEnchantment(Enchantment.Rarity.UNCOMMON, EquipmentSlot.MAINHAND, 3,
+                    5, 8, 25, 8, stack -> stack.is(ModItems.HUNTERS_SPEAR.get())
+                            && !net.minecraftforge.fml.ModList.get().isLoaded("vanillabackport")));
+
     /** One of the enchantments, described by its costs and what it can go on. */
     private static final class ModEnchantment extends Enchantment {
         private final int maxLevel;
@@ -79,13 +90,29 @@ public final class ModEnchantments {
 
         ModEnchantment(Rarity rarity, EquipmentSlot slot, int maxLevel, int minBase, int minPerLevel,
                        int maxBase, int maxPerLevel, Predicate<ItemStack> supported) {
-            super(rarity, EnchantmentCategory.BREAKABLE, new EquipmentSlot[]{slot});
+            this(rarity, new EquipmentSlot[]{slot}, maxLevel, minBase, minPerLevel, maxBase, maxPerLevel, supported);
+        }
+
+        ModEnchantment(Rarity rarity, EquipmentSlot[] slots, int maxLevel, int minBase, int minPerLevel,
+                       int maxBase, int maxPerLevel, Predicate<ItemStack> supported) {
+            super(rarity, EnchantmentCategory.BREAKABLE, slots);
             this.maxLevel = maxLevel;
             this.minBase = minBase;
             this.minPerLevel = minPerLevel;
             this.maxBase = maxBase;
             this.maxPerLevel = maxPerLevel;
             this.supported = supported;
+        }
+
+        // With Vanilla Backport installed its Lunge is the one to find, so this one stops turning up.
+        @Override
+        public boolean isDiscoverable() {
+            return this != LUNGE.get() || !net.minecraftforge.fml.ModList.get().isLoaded("vanillabackport");
+        }
+
+        @Override
+        public boolean isTradeable() {
+            return isDiscoverable();
         }
 
         @Override
@@ -120,6 +147,11 @@ public final class ModEnchantments {
             }
             boolean signature = this == TYRANT.get() || this == HEAVY_THROW.get();
             if (signature && (other == TYRANT.get() || other == HEAVY_THROW.get() || excludedBySignature(other))) {
+                return false;
+            }
+            // Thickhide takes the place of the Protection family.
+            if (this == THICKHIDE.get() && other instanceof net.minecraft.world.item.enchantment.ProtectionEnchantment protection
+                    && protection.type != net.minecraft.world.item.enchantment.ProtectionEnchantment.Type.FALL) {
                 return false;
             }
             if (this == BOGBURST.get()) {

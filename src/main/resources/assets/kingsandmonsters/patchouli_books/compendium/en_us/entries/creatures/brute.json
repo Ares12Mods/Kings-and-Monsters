@@ -1,10 +1,24 @@
 {
-  "name": "Ogre Brute",
   "category": "kingsandmonsters:creatures",
   "icon": "kingsandmonsters:brute_heart",
+  "name": "Ogre Brute",
   "pages": [
-    { "type": "patchouli:text", "text": "Brutes are living siege engines with short tempers and attacks heavy enough to leave a fighter Dazed.$(br2)Watch the body, not merely the weapon. Space is safety when a Brute commits to a slam. Its heart is a valuable charm for anyone who survives collecting it." },
-    { "type": "patchouli:entity", "entity": "kingsandmonsters:ogre_brute", "scale": 0.85, "offset": 0.0, "rotate": true, "text": "Large, loud, and surprisingly quick once anger wins the argument." },
-    { "type": "patchouli:text", "title": "Armored Hide", "text": "Now and then a blow glances off a Brute's armor and does no damage at all, with a spark and a ring of steel. It cannot happen twice in a few seconds, so keep swinging." }
+    {
+      "entity": "kingsandmonsters:ogre_brute",
+      "offset": 0,
+      "scale": 0.85,
+      "text": "A huge, short-tempered ogre.",
+      "type": "patchouli:entity"
+    },
+    {
+      "text": "$(li)Heavy slams leave you $(thing)Dazed$().$(li)Some blows glance off its armor.$(li)Keep your distance when it winds up.",
+      "title": "In a Fight",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(li)Bog Iron Nuggets (now and then)$(li)Brute Heart, a trinket$(li)Bones, leather$(li)Iron (now and then)",
+      "title": "Drops",
+      "type": "patchouli:text"
+    }
   ]
 }

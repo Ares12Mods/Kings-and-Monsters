@@ -143,6 +143,10 @@ public final class OgreEncounterStructure extends Structure {
 
     @Override
     public Optional<GenerationStub> findValidGenerationPoint(GenerationContext context) {
+        // Camps judge the candidate and the spots around it in findGenerationPoint.
+        if (triesNearbySpots()) {
+            return super.findValidGenerationPoint(context);
+        }
         // Same early rejection the outposts use: one climate lookup at the start column before
         // paying for jigsaw assembly. The vanilla biome check still runs again through super.
         ChunkPos chunk = context.chunkPos();
@@ -152,27 +156,43 @@ public final class OgreEncounterStructure extends Structure {
         if (swampRadius > 0 && !hasSwampNearby(context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())) {
             return Optional.empty();
         }
-        if (isTrapperSite()) {
-            return trapperSiteIsViable(context) ? super.findValidGenerationPoint(context) : Optional.empty();
-        }
-        boolean suitableSite = switch (profile()) {
-            case SUPPLY_CAMP -> OgreOutpostStructure.isSuitableOutpostSite(
-                    context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 4);
-            // This camp has an outpost-sized footprint. Checking only its central 20x20 area let
-            // the outer walls cross hillsides and forced the terrain cleaner to build a dirt box.
-            // Require the complete footprint and its margin to be dry and nearly level instead.
-            case ABANDONED_CAMP -> OgreOutpostStructure.isSuitableOutpostSite(
-                    context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 3);
-            default -> OgreOutpostStructure.isSuitablePlainsSite(
-                    context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 4);
-        };
-        if (!isQuarry() && !suitableSite) {
-            return Optional.empty();
-        }
-        if (keepsAwayFromWater() && !isClearOfWater(context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())) {
+        if (isTrapperSite() && !trapperSiteIsViable(context)) {
             return Optional.empty();
         }
         return super.findValidGenerationPoint(context);
+    }
+
+    private boolean triesNearbySpots() {
+        return !isQuarry() && !isTrapperSite();
+    }
+
+    /** The first spot around the candidate chunk that passes the biome and ground tests, as {x, z}. */
+    private Optional<int[]> findCampSpot(GenerationContext context) {
+        ChunkPos chunk = context.chunkPos();
+        for (int[] offset : OgreOutpostStructure.NEARBY_SPOTS) {
+            int x = chunk.getMiddleBlockX() + offset[0];
+            int z = chunk.getMiddleBlockZ() + offset[1];
+            if (context.validBiome().test(biomeAt(context, x, z))
+                    && (swampRadius <= 0 || hasSwampNearby(context, x, z))
+                    && isSuitableCampSite(context, x, z)) {
+                return Optional.of(new int[]{x, z});
+            }
+        }
+        return Optional.empty();
+    }
+
+    private boolean isSuitableCampSite(GenerationContext context, int x, int z) {
+        boolean level = switch (profile()) {
+            case SUPPLY_CAMP -> OgreOutpostStructure.isSuitableOutpostSite(context, x, z, 4);
+            // This camp has an outpost-sized footprint. Checking only its central 20x20 area let
+            // the outer walls cross hillsides and forced the terrain cleaner to build a dirt box.
+            // Require the complete footprint and its margin to be dry and level, as for an outpost.
+            case ABANDONED_CAMP -> OgreOutpostStructure.isSuitableOutpostSite(context, x, z, 6);
+            // The moving camp is as big as the abandoned one; a looser check let it hang over lakes.
+            case MOVING_CAMP -> OgreOutpostStructure.isSuitableOutpostSite(context, x, z, 4);
+            default -> OgreOutpostStructure.isSuitablePlainsSite(context, x, z, 4);
+        };
+        return level && (!keepsAwayFromWater() || isClearOfWater(context, x, z));
     }
 
     /** Supply camps and the Trapper's grounds keep off the shoreline; the other camps don't mind it. */
@@ -205,7 +225,7 @@ public final class OgreEncounterStructure extends Structure {
     private static Holder<Biome> biomeAt(GenerationContext context, int x, int z) {
         return context.biomeSource().getNoiseBiome(
                 QuartPos.fromBlock(x),
-                QuartPos.fromBlock(context.chunkGenerator().getSeaLevel()),
+                QuartPos.fromBlock(OgreOutpostStructure.BIOME_PROBE_Y),
                 QuartPos.fromBlock(z),
                 context.randomState().sampler());
     }
@@ -222,7 +242,7 @@ public final class OgreEncounterStructure extends Structure {
                 Holder<Biome> biome = biomeAt(context,
                         centerX + (int) Math.round(Math.cos(angle) * distance),
                         centerZ + (int) Math.round(Math.sin(angle) * distance));
-                if (biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP)) {
+                if (BiomeKinds.isSwamp(biome) || biome.is(Biomes.MANGROVE_SWAMP)) {
                     return true;
                 }
             }
@@ -261,6 +281,10 @@ public final class OgreEncounterStructure extends Structure {
 
     @Override
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        Optional<int[]> spot = triesNearbySpots() ? findCampSpot(context) : Optional.empty();
+        if (triesNearbySpots() && spot.isEmpty()) {
+            return Optional.empty();
+        }
         JigsawStructure delegate = new JigsawStructure(
                 structureSettings, startPool, startJigsawName, maxDepth,
                 startHeight, useExpansionHack, projectStartToHeightmap, maxDistanceFromCenter);
@@ -274,10 +298,14 @@ public final class OgreEncounterStructure extends Structure {
         if (isTrapperSite()) {
             return trapperGenerationPoint(context, piecesBuilder);
         }
+        // The quarry is graded column by column like the Fort and stays where the jigsaw put it.
+        BlockPos position = isQuarry() ? stub.position()
+                : OgreOutpostStructure.centerOn(
+                        piecesBuilder, spot.orElseThrow()[0], spot.orElseThrow()[1], stub.position());
         PiecesContainer selectedPieces = piecesBuilder.build();
         OgreOutpostStructure.alignToFootprintMedian(
                 context, piecesBuilder, selectedGroundY(selectedPieces), groundLift);
-        return Optional.of(new GenerationStub(stub.position(), Either.right(piecesBuilder)));
+        return Optional.of(new GenerationStub(position, Either.right(piecesBuilder)));
     }
 
     /**
