@@ -15,8 +15,8 @@ Current State
 - Java: 17
 - Animation library: GeckoLib 4.8.4
 - Required dependencies: GeckoLib, Curios, Ares Guilds
-- Optional integrations: Better Combat, JEI, Jade, Patchouli, Vanilla Backport, Farmer's Delight
-  and Wildscapes
+- Optional integrations: Better Combat, JEI, Jade, Patchouli, Vanilla Backport, Farmer's Delight,
+  Wildscapes and No Man's Land
 
 Version 2.0 Update
 ------------------
