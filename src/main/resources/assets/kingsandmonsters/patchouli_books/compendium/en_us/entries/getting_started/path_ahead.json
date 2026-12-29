@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Ogre Outposts are the clearest beginning. Their captains guard tribute and clues leading farther into tribal territory.$(br2)A Plains Outpost provides a Fort Map. A travelling Ogre Merchant also carries one. Follow either route when you are ready to challenge the Tribe's royal seat."
+      "text": "Start at an Ogre Outpost. Its captain guards tribute and the way further in.$(br2)A Plains Outpost has a Fort Map, and so does the Merchant. Follow one when you're ready for the King."
     },
     {
       "type": "patchouli:relations",
@@ -17,7 +17,7 @@
         "kingsandmonsters:territory/ogre_fort",
         "kingsandmonsters:throne/ogre_king"
       ],
-      "text": "The route is simple on parchment. The occupants make it less so."
+      "text": "Simple on paper. The locals disagree."
     }
   ]
 }

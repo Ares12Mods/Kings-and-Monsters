@@ -140,6 +140,9 @@ configurations {
 }
 
 dependencies {
+    // Ares Guilds, our own mod: required at runtime, built from its own project
+    implementation files('libs/aresguilds-1.0.0.jar')
+
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

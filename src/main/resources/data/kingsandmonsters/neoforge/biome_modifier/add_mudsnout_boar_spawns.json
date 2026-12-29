@@ -1,6 +1,6 @@
 {
   "type": "neoforge:add_spawns",
-  "biomes": ["minecraft:plains", "minecraft:sunflower_plains"],
+  "biomes": "#kingsandmonsters:has_structure/mud_wallow",
   "spawners": {
     "type": "kingsandmonsters:mudsnout_boar",
     "weight": 3,

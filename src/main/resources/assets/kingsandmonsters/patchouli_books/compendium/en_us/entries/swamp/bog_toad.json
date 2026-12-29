@@ -5,8 +5,8 @@
   "pages" : [
     {
       "entity" : "kingsandmonsters:bog_toad",
-      "offset" : 0,
-      "scale" : 0.7,
+      "offset" : -0.35,
+      "scale" : 1.25,
       "text" : "The swamp's patient hunter.",
       "type" : "patchouli:entity"
     },

@@ -82,3 +82,10 @@ patrol escalation, and ogre outposts to Minecraft.
 
 [[mixins]]
     config="kingsandmonsters.mixins.json"
+
+[[dependencies.kingsandmonsters]]
+    modId="aresguilds"
+    type="required"
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"

@@ -54,7 +54,7 @@ public final class TribeLoot {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onClick(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         ServerLevel level = player.serverLevel();
@@ -64,7 +64,8 @@ public final class TribeLoot {
         for (BlockPos pos : halves) {
             tribes |= markIfTribes(level.getBlockEntity(pos));
         }
-        if (tribes) {
+        // Marked for everyone, since opening uses up the loot table; only survival players are watched.
+        if (tribes && !player.isCreative() && !player.isSpectator()) {
             CLICKED.put(player.getUUID(), halves);
         } else {
             CLICKED.remove(player.getUUID());

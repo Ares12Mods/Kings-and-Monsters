@@ -4,7 +4,7 @@
   "icon": "kingsandmonsters:bog_iron_chestplate",
   "advancement": "kingsandmonsters:royal_defenses/usurped",
   "pages": [
-    { "type": "patchouli:text", "text": "A full set of Bog Iron armor grants Unyielding: when a hit lands hard enough, the wearer gains extra armor, toughness, knockback resistance and attack damage for ten seconds and sends out a shockwave. It then needs thirty seconds to recover.$(br2)The helmet, chestplate and leggings pair Bog Iron with $(item)green wool$() for the cloth and $(item)leather$() for the straps and belts. Only the boots are pure iron." },
+    { "type": "patchouli:text", "text": "A full set gives $(thing)Unyielding$(). A heavy enough hit grants extra armor, toughness, knockback resistance and damage for ten seconds, with a shockwave. Thirty second cooldown.$(br2)Helmet, chestplate and leggings need $(item)green wool$() and $(item)leather$(). The boots are pure iron." },
     { "type": "patchouli:crafting", "recipe": "kingsandmonsters:bog_iron_helmet", "recipe2": "kingsandmonsters:bog_iron_chestplate", "title": "Helmet & Chestplate" },
     { "type": "patchouli:crafting", "recipe": "kingsandmonsters:bog_iron_leggings", "recipe2": "kingsandmonsters:bog_iron_boots", "title": "Leggings & Boots" }
   ]

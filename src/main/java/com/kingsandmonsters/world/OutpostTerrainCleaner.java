@@ -394,7 +394,8 @@ public final class OutpostTerrainCleaner {
                 || state.is(Blocks.KELP)
                 || state.is(Blocks.KELP_PLANT)
                 || state.is(Blocks.LILY_PAD)
-                || OptionalVegetationCompat.isWildscapesPlant(state);
+                || OptionalVegetationCompat.isWildscapesPlant(state)
+                || OptionalVegetationCompat.isModPlant(state);
     }
 
 }

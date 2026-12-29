@@ -1,14 +1,13 @@
 package com.kingsandmonsters.world;
 
-import com.kingsandmonsters.compat.wildscapes.WildscapesStructureCompat;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
@@ -65,8 +64,7 @@ public final class SwampFortStructurePlacement extends RandomSpreadStructurePlac
                 QuartPos.fromBlock(64),
                 QuartPos.fromBlock(new ChunkPos(x, z).getMiddleBlockZ()),
                 state.randomState().sampler()).is(Biomes.SWAMP);
-        return isAuthoritativeCandidate(state.getLevelSeed(), chunkX, chunkZ, swamp)
-                && WildscapesStructureCompat.isClear(state, chunkX, chunkZ, 14, 12);
+        return isAuthoritativeCandidate(state.getLevelSeed(), chunkX, chunkZ, swamp);
     }
 
     /** Shared verbatim by worldgen, map targeting, and corpus tests. */

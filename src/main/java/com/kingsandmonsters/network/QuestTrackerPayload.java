@@ -11,9 +11,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** The player's current errand, for the on-screen tracker. quest is -1 when there is none. */
-public record QuestTrackerPayload(int quest, int progress, boolean king) implements CustomPacketPayload {
-    public static final QuestTrackerPayload NONE = new QuestTrackerPayload(-1, 0, false);
+/** The player's current errand, for the on-screen tracker. quest is -1 when there is none; color is the guild's, or gold. */
+public record QuestTrackerPayload(int quest, int progress, boolean king, int color) implements CustomPacketPayload {
+    public static final QuestTrackerPayload NONE = new QuestTrackerPayload(-1, 0, false, 0xE6C24A);
 
     public static final Type<QuestTrackerPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(KingsAndMonsters.MODID, "quest_tracker"));
@@ -22,6 +22,7 @@ public record QuestTrackerPayload(int quest, int progress, boolean king) impleme
                     ByteBufCodecs.VAR_INT, QuestTrackerPayload::quest,
                     ByteBufCodecs.VAR_INT, QuestTrackerPayload::progress,
                     ByteBufCodecs.BOOL, QuestTrackerPayload::king,
+                    ByteBufCodecs.INT, QuestTrackerPayload::color,
                     QuestTrackerPayload::new);
 
     @Override
@@ -32,7 +33,7 @@ public record QuestTrackerPayload(int quest, int progress, boolean king) impleme
     public static void handle(QuestTrackerPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
-                QuestTrackerState.update(payload.quest(), payload.progress(), payload.king());
+                QuestTrackerState.update(payload.quest(), payload.progress(), payload.king(), payload.color());
             }
         });
     }

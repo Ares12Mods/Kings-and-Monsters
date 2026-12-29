@@ -5,13 +5,13 @@
   "pages" : [
     {
       "entity" : "kingsandmonsters:bog_pole",
-      "offset" : 0,
-      "scale" : 1.5,
+      "offset" : -0.12,
+      "scale" : 0.6,
       "text" : "A young Bog Toad. Harmless.",
       "type" : "patchouli:entity"
     },
     {
-      "text" : "$(li)Swims in ones and twos.$(li)Flees from danger.$(li)Grows into a toad in about an hour.$(li)Fish makes it grow faster.",
+      "text" : "$(li)Swims in ones and twos.$(li)Flees from danger.$(li)Grows into a toad in about 20 minutes.$(li)Fish makes it grow faster.",
       "title" : "Habits",
       "type" : "patchouli:text"
     },

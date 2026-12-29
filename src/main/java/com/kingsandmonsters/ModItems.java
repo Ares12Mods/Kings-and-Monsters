@@ -316,7 +316,7 @@ public class ModItems {
      * armor point values, so bog iron matches that defense and lands between them on durability and
      * toughness.
      *
-     * Defense:    Helmet 3 | Chestplate 8 | Leggings 6 | Boots 3
+     * Defense:    Helmet 3 | Chestplate 8 | Leggings 6 | Boots 2
      * Durability: multiplier 35  (diamond uses 33, netherite uses 37)
      */
     public static final Holder<ArmorMaterial> BOG_IRON = Holder.direct(new ArmorMaterial(
@@ -324,7 +324,7 @@ public class ModItems {
                 map.put(ArmorItem.Type.HELMET,     3);
                 map.put(ArmorItem.Type.CHESTPLATE, 8);
                 map.put(ArmorItem.Type.LEGGINGS,   6);
-                map.put(ArmorItem.Type.BOOTS,      3);
+                map.put(ArmorItem.Type.BOOTS,      2);
                 map.put(ArmorItem.Type.BODY,       8);
             }),
             12,
@@ -332,8 +332,8 @@ public class ModItems {
             () -> Ingredient.of(BOG_IRON_INGOT.get()),
             List.of(new ArmorMaterial.Layer(
                     ResourceLocation.fromNamespaceAndPath(KingsAndMonsters.MODID, "bog_iron"))),
-            2.0f,
-            0.05f
+            1.5f,
+            0.0f
     ));
 
     /** Gold-level protection, 1 armor toughness, and the durability of a Bog Iron helmet. */
@@ -589,14 +589,14 @@ public class ModItems {
         builder.put(Attributes.ATTACK_DAMAGE, modifier("brute_gauntlets_damage", 2.0, AttributeModifier.Operation.ADD_VALUE));
         builder.put(Attributes.ATTACK_KNOCKBACK, modifier("brute_gauntlets_knockback", 0.5, AttributeModifier.Operation.ADD_VALUE));
         builder.put(Attributes.KNOCKBACK_RESISTANCE, modifier("brute_gauntlets_knockback_res", 0.15, AttributeModifier.Operation.ADD_VALUE));
-        builder.put(Attributes.ATTACK_SPEED, modifier("brute_gauntlets_speed", -0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        builder.put(Attributes.ATTACK_SPEED, modifier("brute_gauntlets_speed", -0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         return new BruteGauntletsItem(new Item.Properties().stacksTo(1), builder.build(), curioTooltip("Hands",
                 Component.literal("+2 Armor").withStyle(ChatFormatting.BLUE),
                 Component.literal("+1 Armor Toughness").withStyle(ChatFormatting.BLUE),
                 Component.literal("+2 Attack Damage").withStyle(ChatFormatting.BLUE),
                 Component.literal("+0.5 Attack Knockback").withStyle(ChatFormatting.BLUE),
                 Component.literal("+15% Knockback Resistance").withStyle(ChatFormatting.BLUE),
-                Component.literal("-5% Attack Speed").withStyle(ChatFormatting.RED)
+                Component.literal("-10% Attack Speed").withStyle(ChatFormatting.RED)
         ));
     });
 

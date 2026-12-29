@@ -1,7 +1,6 @@
 package com.kingsandmonsters.world;
 
 import com.mojang.serialization.Codec;
-import com.kingsandmonsters.compat.wildscapes.WildscapesStructureCompat;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -32,22 +31,26 @@ public final class MultiExclusionRandomSpreadStructurePlacement extends RandomSp
                                                     Codec.intRange(1, 4096).fieldOf("spacing"),
                                                     Codec.intRange(0, 4095).fieldOf("separation"))
                                             .forGetter(p -> Pair.of(p.spacing(), p.separation())),
-                                    StructurePlacement.ExclusionZone.CODEC.listOf()
-                                            .optionalFieldOf("exclusion_zones", List.of())
-                                            .forGetter(MultiExclusionRandomSpreadStructurePlacement::exclusionZones),
-                                    StructurePlacement.ExclusionZone.CODEC.listOf()
-                                            .optionalFieldOf("required_nearby", List.of())
-                                            .forGetter(MultiExclusionRandomSpreadStructurePlacement::requiredNearby)
+                                    Codec.mapPair(
+                                                    StructurePlacement.ExclusionZone.CODEC.listOf()
+                                                            .optionalFieldOf("exclusion_zones", List.of()),
+                                                    StructurePlacement.ExclusionZone.CODEC.listOf()
+                                                            .optionalFieldOf("required_nearby", List.of()))
+                                            .forGetter(p -> Pair.of(p.exclusionZones(), p.requiredNearby())),
+                                    Codec.intRange(0, 4096).optionalFieldOf("min_spawn_chunks", 0)
+                                            .forGetter(p -> p.minSpawnChunks)
                             ))
-                            .apply(instance, (offset, method, frequency, salt, zone, spread, exclusions, nearby) ->
+                            .apply(instance, (offset, method, frequency, salt, zone, spread, zones, minSpawn) ->
                                     new MultiExclusionRandomSpreadStructurePlacement(offset, method, frequency, salt,
-                                            zone, spread.getFirst(), spread.getSecond(), exclusions, nearby)))
+                                            zone, spread.getFirst(), spread.getSecond(), zones.getFirst(),
+                                            zones.getSecond(), minSpawn)))
                     .validate(placement -> placement.spacing() <= placement.separation()
                             ? DataResult.error(() -> "Spacing has to be larger than separation")
                             : DataResult.success(placement));
 
     private final List<StructurePlacement.ExclusionZone> exclusionZones;
     private final List<StructurePlacement.ExclusionZone> requiredNearby;
+    private final int minSpawnChunks;
 
     public MultiExclusionRandomSpreadStructurePlacement(
             Vec3i locateOffset,
@@ -58,11 +61,13 @@ public final class MultiExclusionRandomSpreadStructurePlacement extends RandomSp
             int spacing,
             int separation,
             List<ExclusionZone> exclusionZones,
-            List<ExclusionZone> requiredNearby) {
+            List<ExclusionZone> requiredNearby,
+            int minSpawnChunks) {
         super(locateOffset, frequencyReductionMethod, frequency, salt, exclusionZone,
                 spacing, separation, RandomSpreadType.LINEAR);
         this.exclusionZones = List.copyOf(exclusionZones);
         this.requiredNearby = List.copyOf(requiredNearby);
+        this.minSpawnChunks = minSpawnChunks;
     }
 
     /** When not empty, at least one of these sets must have a start within its chunk range. */
@@ -74,15 +79,21 @@ public final class MultiExclusionRandomSpreadStructurePlacement extends RandomSp
         return exclusionZones;
     }
 
+    /** Nothing generates within {@code min_spawn_chunks} of the world's centre. */
+    @Override
+    protected boolean isPlacementChunk(ChunkGeneratorStructureState state, int chunkX, int chunkZ) {
+        if ((long) chunkX * chunkX + (long) chunkZ * chunkZ < (long) minSpawnChunks * minSpawnChunks) {
+            return false;
+        }
+        return super.isPlacementChunk(state, chunkX, chunkZ);
+    }
+
     @Override
     public boolean applyInteractionsWithOtherStructures(
             ChunkGeneratorStructureState structureState,
             int chunkX,
             int chunkZ) {
         if (!super.applyInteractionsWithOtherStructures(structureState, chunkX, chunkZ)) {
-            return false;
-        }
-        if (!WildscapesStructureCompat.isClear(structureState, chunkX, chunkZ)) {
             return false;
         }
         for (ExclusionZone zone : exclusionZones) {

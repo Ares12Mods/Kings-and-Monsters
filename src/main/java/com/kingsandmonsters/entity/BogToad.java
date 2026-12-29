@@ -154,6 +154,9 @@ public class BogToad extends Animal implements GeoEntity {
     private static final int UNDERWATER_PATH_FAILURE_GRACE_TICKS = 50;
     private static final int UNDERWATER_PATH_RETRY_TICKS = 5;
     private static final int WATER_MOTION_GRACE_TICKS = 6;
+    private static final float MAX_SWIM_TILT = 35.0F;
+    /** Fraction of the toad's height that sits under water while it rests at the surface. */
+    private static final double SURFACE_RESTING_DEPTH = 0.73;
     private static final double JUMP_VERTICAL_SPEED = 0.62;
     private static final double JUMP_HORIZONTAL_SPEED = 0.30;
     private static final double COMBAT_JUMP_HORIZONTAL_SPEED = 1.0;
@@ -198,6 +201,10 @@ public class BogToad extends Animal implements GeoEntity {
     private float anticipatedLandYaw = Float.NaN;
     @Nullable
     private UUID unreachableUnderwaterTargetId;
+
+    /** Client only: the body's nose-up angle while swimming, in degrees. */
+    private float swimTilt;
+    private float swimTiltO;
 
     public BogToad(EntityType<? extends BogToad> type, Level level) {
         super(type, level);
@@ -360,6 +367,7 @@ public class BogToad extends Animal implements GeoEntity {
     public void travel(Vec3 input) {
         if (isControlledByLocalInstance() && isInWater()) {
             moveRelative(getSpeed(), input);
+            holdSurfaceDepth();
             move(MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(0.9));
         } else {
@@ -367,9 +375,49 @@ public class BogToad extends Animal implements GeoEntity {
         }
     }
 
+    /**
+     * A calm toad rides low in the water with its eyes just above the surface, instead of the swim
+     * buoyancy pushing it most of the way out. Dives, fights and climbing out are left alone.
+     */
+    private void holdSurfaceDepth() {
+        if (getTarget() != null || entityData.get(DATA_BITING) || horizontalCollision || onGround()) {
+            return;
+        }
+        double depth = getFluidHeight(FluidTags.WATER);
+        double restingDepth = getBbHeight() * SURFACE_RESTING_DEPTH;
+        if (depth > restingDepth + 0.5 && !getNavigation().isDone()) {
+            return;
+        }
+        Vec3 motion = getDeltaMovement();
+        setDeltaMovement(motion.x, Mth.clamp((depth - restingDepth) * 0.08, -0.03, 0.045), motion.z);
+    }
+
+    /** Eases the body toward the direction it is actually swimming, up or down. */
+    private void tickSwimTilt() {
+        swimTiltO = swimTilt;
+        float wanted = 0.0F;
+        double dx = getX() - xo;
+        double dy = getY() - yo;
+        double dz = getZ() - zo;
+        if (isInWater() && !onGround() && dx * dx + dy * dy + dz * dz > 4.0E-4) {
+            // The floor on the horizontal part keeps a slight bob from standing the toad on end.
+            double forward = Math.max(Math.sqrt(dx * dx + dz * dz), 0.06);
+            wanted = Mth.clamp((float) (Mth.atan2(dy, forward) * Mth.RAD_TO_DEG),
+                    -MAX_SWIM_TILT, MAX_SWIM_TILT);
+        }
+        swimTilt += (wanted - swimTilt) * 0.15F;
+    }
+
+    public float getSwimTilt(float partialTick) {
+        return Mth.lerp(partialTick, swimTiltO, swimTilt);
+    }
+
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            tickSwimTilt();
+        }
         if (!level().isClientSide) {
             tickLilyPadClimb();
             boolean finishingShorePath = navigation == swimNavigation

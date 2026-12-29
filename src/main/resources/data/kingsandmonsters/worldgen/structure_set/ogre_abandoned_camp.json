@@ -7,14 +7,10 @@
                    ],
     "placement":  {
                       "type":  "kingsandmonsters:multi_exclusion_random_spread",
-                      "spacing":  22,
-                      "separation":  8,
+                      "spacing":  30,
+                      "separation":  10,
                       "salt":  1829437123,
                       "exclusion_zones":  [
-                                              {
-                                                  "other_set":  "kingsandmonsters:ogre_kings_quarry",
-                                                  "chunk_count":  6
-                                              },
                                               {
                                                   "other_set":  "kingsandmonsters:ogre_supply_camp",
                                                   "chunk_count":  5

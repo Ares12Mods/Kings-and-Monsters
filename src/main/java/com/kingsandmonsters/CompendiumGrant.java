@@ -27,7 +27,15 @@ public final class CompendiumGrant {
     }
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.getPersistentData().getBoolean(GIVEN_TAG)) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.getPersistentData().getBoolean(GIVEN_TAG)) {
+            // Players given the book before the marker existed get it now, so a later death can\x27t lose both.
+            AdvancementHolder marker = player.server.getAdvancements().get(LEGACY_ADVANCEMENT);
+            if (marker != null) {
+                player.getAdvancements().award(marker, "first_tick");
+            }
             return;
         }
 

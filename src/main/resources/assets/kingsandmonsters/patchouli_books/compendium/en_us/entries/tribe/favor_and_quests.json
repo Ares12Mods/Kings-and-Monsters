@@ -6,28 +6,28 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Anger is the whole Tribe's mood. $(bold)Favor$() is yours alone: how well the Tribe thinks of you.$(br2)Hurting ogres costs it: a stray blow a little, every kill 5 favor, and a second kill within five minutes turns the whole Tribe against you. Tribute and honest work earn it. Enough, and the Tribe is $(bold)appeased$(): its ogres stand aside, and the King will trade."
+      "text": "Anger is the Tribe's mood. $(bold)Favor$() is what they think of you.$(br2)Hurting ogres costs it: a stray hit a little, a kill 5, and two kills in five minutes turns the whole Tribe on you. Tribute and work earn it. With enough, you're $(bold)appeased$() and they leave you be."
     },
     {
       "type": "patchouli:spotlight",
       "item": "kingsandmonsters:gold_coin",
       "title": "Bog Iron Coins",
-      "text": "Stamped with the King's mark. Find them in old dungeons and in ogre tribute chests, or earn them on quests. No lesser ogre carries them; the King does. While the Tribe's anger is Low, hold one out to an ogre to pass unharmed for fifteen minutes and gain 5 favor. Looking in the tribe's chests is fine, but taking from one is theft and ends the peace."
+      "text": "The King's coin, found in old dungeons, tribute chests and quest pay.$(br2)While anger is Low, hold one out to an ogre for fifteen minutes of safe passage and 5 favor. Look in their chests all you like, but take something and the peace is over."
     },
     {
       "type": "patchouli:text",
       "title": "Asking for Work",
-      "text": "Speak to a $(bold)Captain$() with empty hands, or ask the King for a $(bold)Quest$(). They set out three to choose from.$(br2)Hover each one to see its goal and its pay before you pick, then accept. You carry one quest at a time, and a tracker on screen follows your progress.$(br2)Giving up is allowed, but nobody offers more for three minutes."
+      "text": "Speak to a $(bold)Captain$() empty-handed, or ask the King for a $(bold)Quest$(). Pick one of three. Hover to see the goal and pay.$(br2)One at a time, with a tracker on screen. Give up and you wait three minutes."
     },
     {
       "type": "patchouli:text",
       "title": "What They Pay",
-      "text": "Captains set the smaller jobs: thinning zombies, spiders and creepers, or feeding the camp. The King wants more: raiders, witches, Piglin Brutes, the Plague, Evokers, and his own feasts.$(br2)Every quest pays favor and experience, usually Bog Iron Coins, and the harder ones pay $(item)Golden Ogre Teeth$()."
+      "text": "Captains want zombies, spiders, creepers or food. The King wants raiders, witches, Piglin Brutes, the Plague, Evokers and feasts.$(br2)All pay favor and experience, usually coins, and the hard ones $(item)Golden Ogre Teeth$()."
     },
     {
       "type": "patchouli:text",
       "title": "If You Are Bold",
-      "text": "Beside the King's three, one of his great quests may be offered: Ravagers, the Wither, the Warden or an Elder Guardian. They pay the most.$(br2)A quest you have finished is not offered to you again for half an hour, or an hour for the King's, so the work keeps changing. After any finished quest, wait five minutes for the next."
+      "text": "The King may also offer a great quest: Ravagers, the Wither, the Warden or an Elder Guardian. They pay best.$(br2)A finished quest is gone for half an hour, or an hour for the King's. Wait five minutes between quests, and twenty-five between great ones."
     }
   ]
 }

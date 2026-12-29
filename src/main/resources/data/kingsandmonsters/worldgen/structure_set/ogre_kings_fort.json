@@ -7,12 +7,12 @@
   ],
   "placement": {
     "type": "kingsandmonsters:swamp_fort_random_spread",
-    "spacing": 36,
-    "separation": 12,
+    "spacing": 20,
+    "separation": 6,
     "salt": 1829437114,
     "frequency": 1.0,
     "frequency_reduction_method": "default",
-    "spawn_exclusion_chunks": 128,
-    "minimum_spacing_chunks": 80
+    "spawn_exclusion_chunks": 170,
+    "minimum_spacing_chunks": 64
   }
 }

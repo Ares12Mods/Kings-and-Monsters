@@ -9,7 +9,6 @@ public final class ModNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
-        registrar.playToClient(GuildStatePayload.TYPE, GuildStatePayload.STREAM_CODEC, GuildStatePayload::handle);
         registrar.playToClient(ScreenShakePayload.TYPE, ScreenShakePayload.STREAM_CODEC, ScreenShakePayload::handle);
         registrar.playToClient(GroundRipplePayload.TYPE, GroundRipplePayload.STREAM_CODEC, GroundRipplePayload::handle);
         registrar.playToClient(AngerHudPayload.TYPE, AngerHudPayload.STREAM_CODEC, AngerHudPayload::handle);
@@ -36,5 +35,6 @@ public final class ModNetwork {
         registrar.playToServer(BoarHeadbuttPayload.TYPE, BoarHeadbuttPayload.STREAM_CODEC, BoarHeadbuttPayload::handle);
         registrar.playToServer(BoarChargePayload.TYPE, BoarChargePayload.STREAM_CODEC, BoarChargePayload::handle);
         registrar.playToServer(SummonArmyPayload.TYPE, SummonArmyPayload.STREAM_CODEC, SummonArmyPayload::handle);
+        registrar.playToServer(SpearStabPayload.TYPE, SpearStabPayload.STREAM_CODEC, SpearStabPayload::handle);
     }
 }

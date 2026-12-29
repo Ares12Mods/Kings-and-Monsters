@@ -23,6 +23,10 @@ public final class SynchronizedAnimationController<T extends GeoAnimatable> exte
     private long lastEvaluationGameTick = Long.MIN_VALUE;
     private double elapsedAnimationTicks;
 
+    /** The crossfade this controller was built with; a late event shortens it for that one start only. */
+    private final int baseTransitionTicks;
+    private boolean blendShortened;
+
     private Map<String, double[]> footContacts = Map.of();
     private Runnable footListener;
     private String footCycleAnimation;
@@ -31,6 +35,7 @@ public final class SynchronizedAnimationController<T extends GeoAnimatable> exte
     public SynchronizedAnimationController(T animatable, String name, int transitionTicks,
                                            AnimationStateHandler<T> handler) {
         super(animatable, name, transitionTicks, handler);
+        this.baseTransitionTicks = transitionTicks;
     }
 
     /**
@@ -48,6 +53,9 @@ public final class SynchronizedAnimationController<T extends GeoAnimatable> exte
     public void process(GeoModel<T> model, AnimationState<T> state, Map<String, GeoBone> bones,
                         Map<String, BoneSnapshot> snapshots, double seekTime, boolean crashWhenCantFindBone) {
         super.process(model, state, bones, snapshots, seekTime, crashWhenCantFindBone);
+        if (blendShortened && pendingElapsedTick < 0.0 && getAnimationState() == State.RUNNING) {
+            restoreBlend();
+        }
         elapsedAnimationTicks = animationSpeedModifier.apply(animatable) * Math.max(seekTime - tickOffset, 0);
         trackFootfalls(seekTime);
     }
@@ -95,8 +103,20 @@ public final class SynchronizedAnimationController<T extends GeoAnimatable> exte
         consumedEventStartTick = eventStartTick;
         pendingGapElapsedTick = -1.0;
         pendingElapsedTick = Math.max(0.0, elapsedTick);
+        restoreBlend();
         forceAnimationReset();
         return true;
+    }
+
+    /** How long past an event of this length the clip still needs, never more than a few ticks over the blend. */
+    int ticksPastEvent(double clipLength, int eventTicks) {
+        int needed = (int) Math.ceil(clipLength) + baseTransitionTicks - eventTicks;
+        return Math.max(0, Math.min(needed, baseTransitionTicks + 3));
+    }
+
+    private void restoreBlend() {
+        transitionLength(baseTransitionTicks);
+        blendShortened = false;
     }
 
     @Override
@@ -111,30 +131,32 @@ public final class SynchronizedAnimationController<T extends GeoAnimatable> exte
 
         if (pendingElapsedTick >= 0.0 && shouldResetTick) {
             // With a crossfade, GeckoLib restarts the clip at tick 0 once the crossfade ends, so a
-            // seek can't advance the clip: it only shortens the crossfade. That still soaks up a
-            // tick or so of packet latency (keeping impacts on time), but eating ALL of it made
-            // actions pop in, so always keep at least half the crossfade (and at least 1.5 ticks).
+            // late event can't be caught up by seeking: only by giving it a shorter crossfade. That
+            // crossfade still has to start from nothing. Entering it part way through snapped the limbs
+            // that far toward the new clip in one frame. At least half of it (and 1.5 ticks) stays.
             double elapsed = pendingElapsedTick;
+            pendingElapsedTick = -1.0;
             if (transitionLength > 0 && elapsed > transitionLength + 2.0) {
-                // First seen well into the action (it began while the entity was out of view): a seek
-                // cannot advance a clip through a crossfade, so the whole clip would replay from frame 0
-                // while the server is long past it. Skip the crossfade and start the clip where real time
-                // has it, allowing for the crossfade it would have spent holding frame 0.
+                // First seen well into the action (it began while the entity was out of view): the whole
+                // clip would replay from frame 0 while the server is long past it. Skip the crossfade and
+                // start the clip where real time has it, allowing for the crossfade it would have held.
                 elapsed -= transitionLength;
                 transitionLength(0);
-            } else if (transitionLength > 0) {
-                double minimumBlend = Math.min(transitionLength, Math.max(1.5, transitionLength * 0.5));
-                elapsed = Math.min(elapsed, transitionLength - minimumBlend);
+                blendShortened = true;
+                super.adjustTick(tick);
+                tickOffset = tick - elapsed / Math.max(0.0001, animationSpeedModifier.apply(animatable));
+            } else {
+                if (transitionLength > 0) {
+                    double minimumBlend = Math.min(transitionLength, Math.max(1.5, transitionLength * 0.5));
+                    transitionLength = Math.max(minimumBlend, transitionLength - elapsed);
+                    blendShortened = true;
+                }
+                super.adjustTick(tick);
             }
-            pendingElapsedTick = -1.0;
-            super.adjustTick(tick);
-            double speed = Math.max(0.0001, animationSpeedModifier.apply(animatable));
-            tickOffset = tick - elapsed / speed;
-            // Return 0.0 here, not elapsed. AnimationController.process() only installs the newly
-            // requested animation when this transition-reset frame resolves to exactly 0 (its
-            // adjustedTick == 0 gate); tickOffset already carries the elapsed time forward after that.
-            // Returning elapsed makes GeckoLib skip the install and keep rendering the old locomotion
-            // clip for the whole one-shot.
+            // Return 0.0 here. AnimationController.process() only installs the newly requested
+            // animation when this transition-reset frame resolves to exactly 0 (its
+            // adjustedTick == 0 gate); returning more makes GeckoLib skip the install and keep
+            // rendering the old locomotion clip for the whole one-shot.
             return 0.0;
         }
 

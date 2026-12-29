@@ -1,6 +1,8 @@
 package com.kingsandmonsters.entity.animation;
 
+import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationProcessor;
 
 import java.util.function.IntUnaryOperator;
 
@@ -22,6 +24,8 @@ public final class CanonicalOneShotState {
     private int eventType;
     private long startGameTime = Long.MIN_VALUE;
     private int durationTicks;
+    // Extra ticks the visual runs past the event, so the clip is seen to its end.
+    private int tailTicks;
     private long lastEvaluationGameTime = Long.MIN_VALUE;
     private Lifecycle lifecycle = Lifecycle.NONE;
 
@@ -70,10 +74,12 @@ public final class CanonicalOneShotState {
         lastEvaluationGameTime = currentGameTime;
 
         if (!SynchronizedAnimationController.revalidateEvent(
-                controller, eventType, startGameTime, durationTicks, currentGameTime)) {
+                controller, eventType, startGameTime, durationTicks + tailTicks, currentGameTime)) {
             lifecycle = Lifecycle.EXPIRED;
             return 0;
         }
+
+        keepClipWhole(controller);
 
         // revalidateEvent performs the one catch-up seek. The state immediately returns to normal
         // natural playback; ACTIVE_AFTER_RENDER_GAP never persists into another evaluation.
@@ -109,19 +115,35 @@ public final class CanonicalOneShotState {
         return eventType;
     }
 
+    /**
+     * A clip only starts once the blend into it is done, so an event timed to the clip's own length would
+     * cut its end off and the limbs would snap home. A newer event may still take over as soon as this
+     * one is over.
+     */
+    private void keepClipWhole(AnimationController<?> controller) {
+        AnimationProcessor.QueuedAnimation current = controller.getCurrentAnimation();
+        if (controller instanceof SynchronizedAnimationController<?> synchronizedController && current != null
+                && controller.getAnimationState() == AnimationController.State.RUNNING
+                && current.loopType() != Animation.LoopType.LOOP) {
+            tailTicks = Math.max(tailTicks,
+                    synchronizedController.ticksPastEvent(current.animation().length(), durationTicks));
+        }
+    }
+
     private void accept(int type, long start, int duration) {
         AnimationDebug.log("accept: type={} start={} duration={} (previous type={} start={})",
                 type, start, duration, eventType, startGameTime);
         eventType = type;
         startGameTime = start;
         durationTicks = duration;
+        tailTicks = 0;
         lastEvaluationGameTime = Long.MIN_VALUE;
         lifecycle = Lifecycle.ACTIVE_VISIBLE;
     }
 
     private void expireIfNecessary(long currentGameTime) {
         if ((lifecycle == Lifecycle.ACTIVE_VISIBLE || lifecycle == Lifecycle.ACTIVE_AFTER_RENDER_GAP)
-                && currentGameTime >= startGameTime + durationTicks) {
+                && currentGameTime >= startGameTime + durationTicks + tailTicks) {
             AnimationDebug.log("expired: type={} start={} now={}", eventType, startGameTime, currentGameTime);
             lifecycle = Lifecycle.EXPIRED;
         }

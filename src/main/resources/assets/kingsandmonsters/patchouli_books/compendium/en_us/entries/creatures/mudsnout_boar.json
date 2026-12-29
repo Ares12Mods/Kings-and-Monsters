@@ -28,7 +28,7 @@
     {
       "type" : "patchouli:crafting",
       "recipe" : "kingsandmonsters:iron_trotter_shoes",
-      "text" : "Fit these under the saddle slot. A shod boar walks up two-block ledges and over powder snow."
+      "text" : "Fit these under the saddle slot. A shod boar is a little tougher and faster, walks up two-block ledges and crosses powder snow."
     },
     {
       "text" : "Feed two healthy tame boars any of their foods.$(br2)Young take after their parents, so careful breeding makes faster, tougher boars.",

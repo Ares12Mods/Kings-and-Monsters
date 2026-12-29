@@ -84,6 +84,8 @@
                                                          ]
                                       }
                                   ]
-                  }
+                  },
+    { "rolls": 1, "entries": [ { "type": "minecraft:item", "name": "kingsandmonsters:bog_iron",
+        "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.5 } ] } ] }
   ]
 }

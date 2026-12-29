@@ -3,6 +3,11 @@
     "values":  [
                    "minecraft:plains",
                    "minecraft:sunflower_plains",
-                   "minecraft:swamp"
+                   "minecraft:swamp",
+    {"id": "nomansland:bayou", "required": false},
+    {"id": "nomansland:bog", "required": false},
+    {"id": "nomansland:dark_swamp", "required": false},
+    {"id": "nomansland:prairie", "required": false},
+    {"id": "nomansland:lavender_field", "required": false}
                ]
 }

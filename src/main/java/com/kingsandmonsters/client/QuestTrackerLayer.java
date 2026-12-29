@@ -14,7 +14,6 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
     /** Clears the anger HUD, which sits in the same corner. */
     private static final int BELOW_ANGER_HUD = 62;
     private static final int PADDING = 5;
-    private static final int GOLD = 0xFFE6C24A;
 
     @Override
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -25,6 +24,8 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
             return;
         }
 
+        // The guild's colour, which is gold for anyone without one.
+        int accent = 0xFF000000 | QuestTrackerState.color();
         boolean done = QuestTrackerState.progress() >= quest.target();
         Component title = Component.translatable("hud.kingsandmonsters.errand");
         Component goal = Component.translatable("quest.kingsandmonsters." + quest.id() + ".goal");
@@ -39,13 +40,13 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
         int y = AngerHudState.isVisible() ? BELOW_ANGER_HUD : TOP;
 
         graphics.fill(LEFT, y, LEFT + width, y + height, withAlpha(0xAA000000, opacity));
-        graphics.fill(LEFT, y, LEFT + 2, y + height, withAlpha(GOLD, opacity));
+        graphics.fill(LEFT, y, LEFT + 2, y + height, withAlpha(accent, opacity));
         int textX = LEFT + PADDING + 1;
         int textY = y + PADDING;
-        graphics.drawString(font, title, textX, textY, withAlpha(GOLD, opacity), true);
+        graphics.drawString(font, title, textX, textY, withAlpha(accent, opacity), true);
         graphics.drawString(font, goal, textX, textY + font.lineHeight + 2, withAlpha(0xFFFFFFFF, opacity), true);
         graphics.drawString(font, status, textX, textY + font.lineHeight * 2 + 4,
-                withAlpha(done ? GOLD : 0xFFBBBBBB, opacity), true);
+                withAlpha(done ? accent : 0xFFBBBBBB, opacity), true);
     }
 
     private static int withAlpha(int color, float opacity) {

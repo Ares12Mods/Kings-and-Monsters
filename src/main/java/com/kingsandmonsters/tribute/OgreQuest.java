@@ -1,5 +1,7 @@
 package com.kingsandmonsters.tribute;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.fml.ModList;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.entity.monster.Illusioner;
@@ -54,8 +56,12 @@ public enum OgreQuest {
     GHAST_TEARS("ghast_tears", 2, 15, true, items(stack -> stack.is(Items.GHAST_TEAR))),
     ELDER_GUARDIAN("elder_guardian", 1, 20, true, hunt(victim -> victim instanceof ElderGuardian)),
     EVOKERS("evokers", 5, 12, true, hunt(victim -> victim instanceof Evoker)),
-    ILLUSIONERS("illusioners", 3, 10, true, hunt(victim -> victim instanceof Illusioner)),
-    BREEZES("breezes", 4, 12, true, hunt(victim -> victim instanceof Breeze));
+    ILLUSIONERS("illusioners", 5, 12, true, hunt(victim -> victim instanceof Illusioner)),
+    BREEZES("breezes", 4, 12, true, hunt(victim -> victim instanceof Breeze)),
+
+    // With Wildscapes installed, as are the Illusioners above. Errands are saved by position: these stay right after
+    // BREEZES, and anything newer goes after them.
+    ABOMINATION("abomination", 1, 25, true, hunt(victim -> isMob(victim, "wildscapes:abomination")));
 
     public enum Kind { DELIVER, CULL }
 
@@ -84,6 +90,23 @@ public enum OgreQuest {
         this.goal = goal;
     }
 
+    private static boolean isMob(LivingEntity victim, String id) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString().equals(id);
+    }
+
+    /** The mod an errand is about, or null for one that is always possible. */
+    private String mod() {
+        return switch (this) {
+            case ABOMINATION, ILLUSIONERS -> "wildscapes";
+            default -> null;
+        };
+    }
+
+    public boolean available() {
+        String mod = mod();
+        return mod == null || ModList.get().isLoaded(mod);
+    }
+
     private static boolean isCookedMeat(ItemStack stack) {
         return stack.is(ModItems.ROASTED_MUDSNOUT_HAUNCH.get()) || stack.is(Items.COOKED_BEEF)
                 || stack.is(Items.COOKED_PORKCHOP) || stack.is(Items.COOKED_MUTTON)
@@ -101,17 +124,18 @@ public enum OgreQuest {
             case CREEPERS, PILLAGERS, TOAD_HUNT -> coins(4);
             case ENDERMEN -> coins(5);
             case KING_FEAST -> coins(4);
-            case VINDICATORS -> coins(5);
+            case VINDICATORS -> coinsAndTeeth(5, 1);
             case WITCHES, PLAGUE_PURGE, KING_TOAD_HUNT -> coins(6);
-            case PIGLIN_BRUTES -> coins(8);
+            case PIGLIN_BRUTES -> coinsAndTeeth(8, 1);
             case RAVAGERS -> coinsAndTeeth(8, 3);
             case WITHER -> coinsAndTeeth(8, 4);
             case WARDEN -> coinsAndTeeth(9, 5);
             case GHAST_TEARS -> coinsAndTeeth(8, 3);
             case ELDER_GUARDIAN -> coinsAndTeeth(8, 4);
-            case EVOKERS -> coins(9);
-            case ILLUSIONERS -> coins(7);
+            case EVOKERS -> coinsAndTeeth(9, 1);
+            case ILLUSIONERS -> coinsAndTeeth(8, 2);
             case BREEZES -> coinsAndTeeth(5, 1);
+            case ABOMINATION -> coinsAndTeeth(9, 5);
         };
     }
 
@@ -148,13 +172,12 @@ public enum OgreQuest {
 
     public static OgreQuest byOrdinal(int ordinal) {
         OgreQuest[] all = values();
-        return ordinal >= 0 && ordinal < all.length && all[ordinal] != ILLUSIONERS ? all[ordinal] : null;
+        return ordinal >= 0 && ordinal < all.length && all[ordinal].available() ? all[ordinal] : null;
     }
 
     public static List<OgreQuest> pool(boolean king, boolean outpostCaptain, boolean swampOutpost) {
         return Arrays.stream(values()).filter(quest -> {
-            // Never offered: illusioners don't spawn in the game. The constant stays because errands are saved by position.
-            if (quest == ILLUSIONERS) return false;
+            if (!quest.available()) return false;
             if (quest.king != king) return false;
             if (king) return true;
             if (quest == TOAD_HUNT) return outpostCaptain && swampOutpost;

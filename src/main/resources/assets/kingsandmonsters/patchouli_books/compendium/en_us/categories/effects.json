@@ -1,6 +1,6 @@
 {
   "name": "Battlefield Effects",
-  "description": "Conditions inflicted by ogre attacks, weapons, and bogfume.",
+  "description": "What ogres, weapons and bogfume do to you.",
   "icon": "minecraft:spider_eye",
   "sortnum": 7
 }

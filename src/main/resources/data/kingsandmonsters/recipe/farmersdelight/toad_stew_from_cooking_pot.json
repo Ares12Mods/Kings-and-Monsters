@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "farmersdelight" }],
+  "type": "farmersdelight:cooking",
+  "recipe_book_tab": "meals",
+  "experience": 1.0,
+  "cookingtime": 200,
+  "ingredients": [{ "item": "kingsandmonsters:raw_toad_leg" }, { "tag": "c:crops/carrot" }, { "tag": "c:crops/potato" }, { "item": "minecraft:brown_mushroom" }],
+  "container": { "id": "minecraft:bowl", "count": 1 },
+  "result": { "id": "kingsandmonsters:toad_stew", "count": 1 }
+}

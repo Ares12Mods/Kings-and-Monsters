@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:not", "value": { "type": "neoforge:mod_loaded", "modid": "vanillabackport" } }
+  ],
+  "anvil_cost": 2,
+  "description": { "translate": "enchantment.kingsandmonsters.lunge" },
+  "effects": {},
+  "max_cost": { "base": 25, "per_level_above_first": 8 },
+  "max_level": 3,
+  "min_cost": { "base": 5, "per_level_above_first": 8 },
+  "slots": ["mainhand"],
+  "supported_items": "#kingsandmonsters:enchantable/hunters_spear",
+  "weight": 5
+}

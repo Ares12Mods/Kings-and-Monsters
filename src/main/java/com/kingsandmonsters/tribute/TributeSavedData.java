@@ -41,6 +41,10 @@ public class TributeSavedData extends SavedData {
     private final List<RecentPatrol> recentPatrols = new ArrayList<>();
     private int factionAngerLevel;
     private final Map<UUID, Integer> playerFavor = new HashMap<>();
+    // Paid tolls and when they run out, saved so leaving the world doesn't forget them.
+    final Map<UUID, Long> tollUntil = new HashMap<>();
+    // Players the tribe is still angry at, and when that ends; saved for the same reason.
+    final Map<UUID, Long> provokedUntil = new HashMap<>();
     private final Map<UUID, QuestRecord> playerQuests = new HashMap<>();
     /** Per player: quest ordinal -> game time when it may be offered again after being finished. */
     private final Map<UUID, Map<Integer, Long>> questLockouts = new HashMap<>();
@@ -111,6 +115,18 @@ public class TributeSavedData extends SavedData {
 
         // Older saves stored anger separately on every camp. Preserve the total
         // hostility those camps generated when migrating to faction-wide anger.
+        ListTag provokedTag = tag.getList("provoked", Tag.TAG_COMPOUND);
+        for (int i = 0; i < provokedTag.size(); i++) {
+            CompoundTag entry = provokedTag.getCompound(i);
+            data.provokedUntil.put(entry.getUUID("player"), entry.getLong("until"));
+        }
+
+        ListTag tollTag = tag.getList("tollPasses", Tag.TAG_COMPOUND);
+        for (int i = 0; i < tollTag.size(); i++) {
+            CompoundTag entry = tollTag.getCompound(i);
+            data.tollUntil.put(entry.getUUID("player"), entry.getLong("until"));
+        }
+
         ListTag favorTag = tag.getList("playerFavor", Tag.TAG_COMPOUND);
         for (int i = 0; i < favorTag.size(); i++) {
             CompoundTag entry = favorTag.getCompound(i);
@@ -235,6 +251,24 @@ public class TributeSavedData extends SavedData {
             favorTag.add(entry);
         });
         tag.put("playerFavor", favorTag);
+
+        ListTag tollTag = new ListTag();
+        tollUntil.forEach((playerId, until) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("player", playerId);
+            entry.putLong("until", until);
+            tollTag.add(entry);
+        });
+        tag.put("tollPasses", tollTag);
+
+        ListTag provokedTag = new ListTag();
+        provokedUntil.forEach((playerId, until) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("player", playerId);
+            entry.putLong("until", until);
+            provokedTag.add(entry);
+        });
+        tag.put("provoked", provokedTag);
         ListTag questTag = new ListTag();
         playerQuests.forEach((playerId, record) -> {
             CompoundTag entry = new CompoundTag();

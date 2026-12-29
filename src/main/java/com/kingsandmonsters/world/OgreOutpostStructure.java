@@ -1,5 +1,9 @@
 package com.kingsandmonsters.world;
 
+import java.util.stream.IntStream;
+import net.minecraft.world.level.levelgen.RandomState;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.ArrayList;
 import java.util.Locale;
 import net.minecraft.world.level.biome.Biome;
 import com.mojang.serialization.Codec;
@@ -115,36 +119,6 @@ public class OgreOutpostStructure extends Structure {
         this.swamp = swamp;
     }
 
-    @Override
-    public Optional<GenerationStub> findValidGenerationPoint(GenerationContext context) {
-        /*
-         * Structure.findValidGenerationPoint normally performs its biome
-         * check only after findGenerationPoint. That made /locate pay for
-         * jigsaw assembly for candidates that could never generate. This
-         * single climate-sampler
-         * lookup uses the jigsaw's exact start X/Z and rejects those first.
-         * Vanilla's final biome check still runs through super for candidates
-         * that pass, so this cannot admit an invalid start.
-         */
-        ChunkPos chunk = context.chunkPos();
-        int x = chunk.getMinBlockX();
-        int z = chunk.getMinBlockZ();
-        int y = context.chunkGenerator().getSeaLevel();
-        Holder<Biome> biome =
-                context.biomeSource().getNoiseBiome(
-                        QuartPos.fromBlock(x),
-                        QuartPos.fromBlock(y),
-                        QuartPos.fromBlock(z),
-                        context.randomState().sampler());
-        if (!context.validBiome().test(biome)) {
-            return Optional.empty();
-        }
-        if (!swamp && !isSuitableOutpostSite(context, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())) {
-            return Optional.empty();
-        }
-        return super.findValidGenerationPoint(context);
-    }
-
     // The outpost is about 40 blocks across; the check covers a little more than that.
     private static final int SITE_RADIUS = 24;
     private static final int SITE_SPACING = 8;
@@ -164,32 +138,94 @@ public class OgreOutpostStructure extends Structure {
     /** Full-footprint outpost check with a caller-selected slope tolerance. */
     static boolean isSuitableOutpostSite(
             GenerationContext context, int centerX, int centerZ, int maxVariation) {
-        int seaLevel = context.chunkGenerator().getSeaLevel();
+        int lowestDry = context.chunkGenerator().getSeaLevel() + SITE_MIN_ABOVE_SEA_LEVEL;
         int minimum = Integer.MAX_VALUE;
         int maximum = Integer.MIN_VALUE;
-        for (int dx = -SITE_RADIUS; dx <= SITE_RADIUS; dx += SITE_SPACING) {
-            for (int dz = -SITE_RADIUS; dz <= SITE_RADIUS; dz += SITE_SPACING) {
-                int x = centerX + dx;
-                int z = centerZ + dz;
-                int ground = context.chunkGenerator().getFirstFreeHeight(
-                        x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
-                int surface = context.chunkGenerator().getFirstFreeHeight(
-                        x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
-                // A surface above the ground is water, and low ground is shoreline.
-                if (surface > ground || ground < seaLevel + SITE_MIN_ABOVE_SEA_LEVEL) {
+        // Uneven ground is the usual failure, so the footprint is read first, then the margin, and
+        // water is only looked for once the ground has passed. Each height lookup runs the terrain noise.
+        for (int i = 0; i < SITE_SAMPLES.length; i++) {
+            if (i % BATCH == 0) {
+                readAhead(context, centerX, centerZ, i, Heightmap.Types.OCEAN_FLOOR_WG);
+            }
+            int[] offset = SITE_SAMPLES[i];
+            int ground = height(context, centerX + offset[0], centerZ + offset[1], Heightmap.Types.OCEAN_FLOOR_WG);
+            // Low ground is shoreline.
+            if (ground < lowestDry) {
+                return false;
+            }
+            // Only the footprint itself has to be level; the margin only has to be dry.
+            if (Math.abs(offset[0]) <= SITE_RADIUS - SITE_SPACING && Math.abs(offset[1]) <= SITE_RADIUS - SITE_SPACING) {
+                minimum = Math.min(minimum, ground);
+                maximum = Math.max(maximum, ground);
+                if (maximum - minimum > maxVariation) {
                     return false;
                 }
-                // Only the footprint itself has to be level; the margin only has to be dry.
-                if (Math.abs(dx) <= SITE_RADIUS - SITE_SPACING && Math.abs(dz) <= SITE_RADIUS - SITE_SPACING) {
-                    minimum = Math.min(minimum, ground);
-                    maximum = Math.max(maximum, ground);
-                    if (maximum - minimum > maxVariation) {
-                        return false;
+            }
+        }
+        for (int i = 0; i < SITE_SAMPLES.length; i++) {
+            if (i % BATCH == 0) {
+                readAhead(context, centerX, centerZ, i, Heightmap.Types.WORLD_SURFACE_WG);
+            }
+            int[] offset = SITE_SAMPLES[i];
+            int x = centerX + offset[0];
+            int z = centerZ + offset[1];
+            // A surface above the ground is water.
+            if (height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG)
+                    > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The footprint's samples come first, then the margin's. */
+    private static final int[][] SITE_SAMPLES = siteSamples();
+
+    private static int[][] siteSamples() {
+        List<int[]> samples = new ArrayList<>();
+        for (boolean margin : new boolean[]{false, true}) {
+            for (int dx = -SITE_RADIUS; dx <= SITE_RADIUS; dx += SITE_SPACING) {
+                for (int dz = -SITE_RADIUS; dz <= SITE_RADIUS; dz += SITE_SPACING) {
+                    if (margin == (Math.max(Math.abs(dx), Math.abs(dz)) > SITE_RADIUS - SITE_SPACING)) {
+                        samples.add(new int[]{dx, dz});
                     }
                 }
             }
         }
-        return true;
+        return samples.toArray(int[][]::new);
+    }
+
+    /** Neighbouring spots and spacing checks read the same columns many times over. */
+    private static final Map<Column, Integer> HEIGHTS = new ConcurrentHashMap<>();
+
+    private record Column(RandomState random, int x, int z, Heightmap.Types type) {
+    }
+
+    private static final int BATCH = 8;
+
+    /**
+     * Each height lookup runs the terrain noise, which is what makes searching for a structure lag.
+     * The lookups are independent, as they are during world generation, so a batch of them runs
+     * across the processor's cores while still letting a bad site be turned away early.
+     */
+    private static void readAhead(GenerationContext context, int centerX, int centerZ, int from,
+                                  Heightmap.Types type) {
+        IntStream.range(from, Math.min(from + BATCH, SITE_SAMPLES.length)).parallel().forEach(i ->
+                height(context, centerX + SITE_SAMPLES[i][0], centerZ + SITE_SAMPLES[i][1], type));
+    }
+
+    private static int height(GenerationContext context, int x, int z, Heightmap.Types type) {
+        Column column = new Column(context.randomState(), x, z, type);
+        Integer known = HEIGHTS.get(column);
+        if (known == null) {
+            known = context.chunkGenerator().getFirstFreeHeight(
+                    x, z, type, context.heightAccessor(), context.randomState());
+            if (HEIGHTS.size() > 100000) {
+                HEIGHTS.clear();
+            }
+            HEIGHTS.put(column, known);
+        }
+        return known;
     }
 
     /** Preserves the existing permissive rolling-plains candidate check. */
@@ -217,26 +253,57 @@ public class OgreOutpostStructure extends Structure {
         return true;
     }
 
+    /**
+     * Where a spot's surface biome is read. At sea level, ground that stands higher reads as whatever
+     * underground biome lies beneath it, and mods add large cave biomes, so this is above the lowlands.
+     */
+    static final int BIOME_PROBE_Y = 96;
+
+    /** The candidate itself, then spots up to three chunks away, tried in order until one passes. */
+    static final int[][] NEARBY_SPOTS = {
+            {0, 0}, {24, 0}, {-24, 0}, {0, 24}, {0, -24}, {48, 0}, {-48, 0}, {0, 48}, {0, -48},
+            {32, 32}, {-32, 32}, {32, -32}, {-32, -32}};
+
+    /**
+     * Ground that fails at the candidate chunk is often fine a little way off, so nearby spots are
+     * tried against the same tests. The biome and ground come first, so {@code /locate} only pays
+     * for jigsaw assembly once a spot has passed them.
+     */
     @Override
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        JigsawStructure delegate = new JigsawStructure(
-                structureSettings, startPool, startJigsawName, maxDepth,
-                startHeight, useExpansionHack, projectStartToHeightmap, maxDistanceFromCenter,
-                poolAliases, dimensionPadding, liquidSettings
-        );
-        Optional<GenerationStub> stubOpt = delegate.findGenerationPoint(context);
-        if (stubOpt.isEmpty()) {
-            return stubOpt;
+        ChunkPos chunk = context.chunkPos();
+        Optional<GenerationStub> stubOpt = null;
+        for (int[] offset : NEARBY_SPOTS) {
+            int x = chunk.getMiddleBlockX() + offset[0];
+            int z = chunk.getMiddleBlockZ() + offset[1];
+            Holder<Biome> biome = context.biomeSource().getNoiseBiome(
+                    QuartPos.fromBlock(x),
+                    QuartPos.fromBlock(BIOME_PROBE_Y),
+                    QuartPos.fromBlock(z),
+                    context.randomState().sampler());
+            if (!context.validBiome().test(biome) || !swamp && !isSuitableOutpostSite(context, x, z)) {
+                continue;
+            }
+            if (stubOpt == null) {
+                stubOpt = new JigsawStructure(
+                        structureSettings, startPool, startJigsawName, maxDepth,
+                        startHeight, useExpansionHack, projectStartToHeightmap, maxDistanceFromCenter,
+                        poolAliases, dimensionPadding, liquidSettings
+                ).findGenerationPoint(context);
+                if (stubOpt.isEmpty()) {
+                    return stubOpt;
+                }
+            }
+            StructurePiecesBuilder piecesBuilder = stubOpt.get().getPiecesBuilder();
+            BlockPos position = centerOn(piecesBuilder, x, z, stubOpt.get().position());
+            if (swamp && !isSuitableSwampFootprint(context, piecesBuilder.build().calculateBoundingBox())) {
+                continue;
+            }
+            // The template's bottom layer is its own ground, so it replaces the top block instead of sitting on it.
+            alignToFootprintMedian(context, piecesBuilder, 0, -1);
+            return Optional.of(new GenerationStub(position, Either.right(piecesBuilder)));
         }
-
-        StructurePiecesBuilder piecesBuilder = stubOpt.get().getPiecesBuilder();
-        BlockPos position = centerOnChunk(context, piecesBuilder, stubOpt.get().position());
-        if (swamp && !isSuitableSwampFootprint(context, piecesBuilder.build().calculateBoundingBox())) {
-            return Optional.empty();
-        }
-        // The template's bottom layer is its own ground, so it replaces the top block instead of sitting on it.
-        alignToFootprintMedian(context, piecesBuilder, 0, -1);
-        return Optional.of(new GenerationStub(position, Either.right(piecesBuilder)));
+        return Optional.empty();
     }
 
     /**
@@ -246,16 +313,15 @@ public class OgreOutpostStructure extends Structure {
      *
      * @return the start position to match
      */
-    static BlockPos centerOnChunk(GenerationContext context, StructurePiecesBuilder piecesBuilder, BlockPos position) {
+    static BlockPos centerOn(StructurePiecesBuilder piecesBuilder, int centerX, int centerZ, BlockPos position) {
         PiecesContainer pieces = piecesBuilder.build();
         BoundingBox box = pieces.calculateBoundingBox();
-        ChunkPos chunk = context.chunkPos();
-        int shiftX = chunk.getMiddleBlockX() - (box.minX() + box.maxX()) / 2;
-        int shiftZ = chunk.getMiddleBlockZ() - (box.minZ() + box.maxZ()) / 2;
+        int shiftX = centerX - (box.minX() + box.maxX()) / 2;
+        int shiftZ = centerZ - (box.minZ() + box.maxZ()) / 2;
         for (StructurePiece piece : pieces.pieces()) {
             piece.move(shiftX, 0, shiftZ);
         }
-        return new BlockPos(chunk.getMiddleBlockX(), position.getY(), chunk.getMiddleBlockZ());
+        return new BlockPos(centerX, position.getY(), centerZ);
     }
 
     private static final int SWAMP_MAX_VARIATION = 7;
@@ -297,19 +363,13 @@ public class OgreOutpostStructure extends Structure {
             return;
         }
 
-        int[] heights = new int[25];
-        int index = 0;
-        for (int sampleX = 0; sampleX < 5; sampleX++) {
-            int x = sampleCoordinate(box.minX(), box.maxX(), sampleX);
-            for (int sampleZ = 0; sampleZ < 5; sampleZ++) {
-                int z = sampleCoordinate(box.minZ(), box.maxZ(), sampleZ);
-                heights[index++] = context.chunkGenerator().getFirstFreeHeight(
-                        x, z,
-                        Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                        context.heightAccessor(), context.randomState());
-            }
-        }
-        Arrays.sort(heights);
+        int[] heights = IntStream.range(0, 25).parallel()
+                .map(i -> height(context,
+                        sampleCoordinate(box.minX(), box.maxX(), i / 5),
+                        sampleCoordinate(box.minZ(), box.maxZ(), i % 5),
+                        Heightmap.Types.MOTION_BLOCKING_NO_LEAVES))
+                .sorted()
+                .toArray();
         int representativeGroundY = heights[heights.length / 2];
         int currentAnchorY = pieces.pieces().stream()
                 .filter(PoolElementStructurePiece.class::isInstance)

@@ -3,6 +3,7 @@
   "values": [
     "kingsandmonsters:barbed",
     "kingsandmonsters:heavy_throw",
-    "kingsandmonsters:bogburst"
+    "kingsandmonsters:bogburst",
+    { "id": "kingsandmonsters:lunge", "required": false }
   ]
 }

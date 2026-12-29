@@ -108,12 +108,14 @@ public class KingsAndMonsters {
                             .build());
 
     public KingsAndMonsters(IEventBus modEventBus, ModContainer modContainer) {
+        com.kingsandmonsters.tribute.GuildCompat.register();
         modEventBus.addListener(this::commonSetup);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modEventBus.addListener((FMLClientSetupEvent e) -> {
                 LOGGER.info("Kings and Monsters client setup");
                 e.enqueueWork(ClientEvents::registerItemProperties);
                 ClientEvents.registerClientRuntimeEvents();
+                ClientEvents.registerSpearStab(modEventBus);
             });
             modEventBus.addListener(ClientEvents::registerRenderers);
             modEventBus.addListener(ClientEvents::registerParticleProviders);
@@ -121,6 +123,7 @@ public class KingsAndMonsters {
             modEventBus.addListener(ClientEvents::registerGuiLayers);
             modEventBus.addListener(ClientEvents::registerKeyMappings);
             modEventBus.addListener(ClientEvents::registerMenuScreens);
+            modEventBus.addListener(ClientEvents::registerClientExtensions);
         }
         modEventBus.addListener(ModNetwork::register);
 
@@ -154,11 +157,15 @@ public class KingsAndMonsters {
         NeoForge.EVENT_BUS.addListener(BogIronProgression::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
                 BogIronEquipmentEvents::onRightClickBlock);
+        modEventBus.addListener(com.kingsandmonsters.compat.backport.SpearBackportCompat::onModifyDefaultComponents);
+        NeoForge.EVENT_BUS.addListener(com.kingsandmonsters.item.SpearStab::onItemAttributes);
         NeoForge.EVENT_BUS.addListener(CompendiumGrant::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(BogfumeRageEvents::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(CombatEffectEvents::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(CombatEffectEvents::onLivingHeal);
         NeoForge.EVENT_BUS.addListener(FreshMeatEvents::onLivingDrops);
+        NeoForge.EVENT_BUS.addListener(com.kingsandmonsters.compat.farmersdelight.FarmersDelightMeals::onEaten);
+        NeoForge.EVENT_BUS.addListener(com.kingsandmonsters.compat.farmersdelight.FarmersDelightMeals::onTooltip);
         NeoForge.EVENT_BUS.addListener(CombatEffectEvents::onEffectApplicable);
         NeoForge.EVENT_BUS.addListener(BogrotSyncEvents::onEffectAdded);
         NeoForge.EVENT_BUS.addListener(BogrotSyncEvents::onEffectRemoved);
@@ -249,6 +256,11 @@ public class KingsAndMonsters {
         // Some values are needed while server resources and villager trades are
         // assembled, before per-world SERVER configs become available. Load the
         // server-authoritative settings at startup so those hooks can read them.
+        ConfigMigration.carryOver(modEventBus, "kingsandmonsters-server.toml", "Mob Config", Config.SPEC, Config.LEGACY);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ConfigMigration.carryOver(modEventBus, "kingsandmonsters-client.toml", "showCustomTooltips",
+                    ClientConfig.SPEC, ClientConfig.LEGACY);
+        }
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC, "kingsandmonsters-server.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, "kingsandmonsters-client.toml");
     }

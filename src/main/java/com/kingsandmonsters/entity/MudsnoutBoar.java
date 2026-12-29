@@ -121,6 +121,9 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
             SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_TAMED =
             SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.BOOLEAN);
+    /** The owner, so the rider\x27s own game knows its boar and doesn\x27t eat the food being fed to it. */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER =
+            SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> DATA_SADDLED =
             SynchedEntityData.defineId(MudsnoutBoar.class, EntityDataSerializers.BOOLEAN);
     /** Winded after a ridden ram: the rider's client slows the boar to a crawl. The timers tick on the server. */
@@ -222,7 +225,7 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     // ticks are the clip's trip to the client and its blend-in (see CLIP_LAG_TICKS on the ogres).
     private static final int CLIP_LAG_TICKS = 4;
     // Tuned by eye in game: the hit and its sound, 7 ticks after the server starts the swing.
-    private static final int HEADBUTT_IMPACT_TICKS = 7;
+    private static final int HEADBUTT_IMPACT_TICKS = 10;
     private static final int HEADBUTT_COOLDOWN_TICKS = 40;
     private static final double HEADBUTT_REACH = 3.2;
     // The headbutt is an uppercut: the target is driven back and launched upward.
@@ -373,6 +376,11 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     public static final int SHOE_SLOT = 1;
     private static final ResourceLocation SHOE_STEP_ID =
             ResourceLocation.fromNamespaceAndPath("kingsandmonsters", "trotter_shoes_step");
+    private static final ResourceLocation SHOE_ARMOR_ID =
+            ResourceLocation.fromNamespaceAndPath("kingsandmonsters", "trotter_shoes_armor");
+    private static final ResourceLocation SHOE_SPEED_ID =
+            ResourceLocation.fromNamespaceAndPath("kingsandmonsters", "trotter_shoes_speed");
+    private static final double SHOE_PACE_BONUS = 1.05;
 
     public MudsnoutBoar(EntityType<? extends MudsnoutBoar> type, Level level) {
         super(type, level);
@@ -500,11 +508,20 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         }
         // Step height is synced to the client, which is what steers a ridden boar.
         AttributeInstance step = getAttribute(Attributes.STEP_HEIGHT);
+        AttributeInstance armor = getAttribute(Attributes.ARMOR);
+        AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (gear.getItem(SHOE_SLOT).is(ModItems.IRON_TROTTER_SHOES.get())) {
             step.addOrUpdateTransientModifier(
                     new AttributeModifier(SHOE_STEP_ID, 1.0, AttributeModifier.Operation.ADD_VALUE));
+            armor.addOrUpdateTransientModifier(
+                    new AttributeModifier(SHOE_ARMOR_ID, 1.0, AttributeModifier.Operation.ADD_VALUE));
+            // A mob's ground pace goes with the square of this attribute, so the root gives 5% more pace.
+            speed.addOrUpdateTransientModifier(new AttributeModifier(SHOE_SPEED_ID,
+                    Math.sqrt(SHOE_PACE_BONUS) - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         } else {
             step.removeModifier(SHOE_STEP_ID);
+            armor.removeModifier(SHOE_ARMOR_ID);
+            speed.removeModifier(SHOE_SPEED_ID);
         }
     }
 
@@ -578,6 +595,7 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         builder.define(DATA_FLEEING, false);
         builder.define(DATA_TAMED, false);
         builder.define(DATA_SADDLED, false);
+        builder.define(DATA_OWNER, java.util.Optional.empty());
         builder.define(DATA_SPEED_TRAIT, 0.0F);
         builder.define(DATA_HEALTH_TRAIT, 0.0F);
         builder.define(DATA_WINDED, false);
@@ -792,6 +810,9 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
 
     @Override
     public void aiStep() {
+        if (!level().isClientSide) {
+            entityData.set(DATA_OWNER, java.util.Optional.ofNullable(ownerId));
+        }
         super.aiStep();
         tickWaterBuoyancy();
         if (level().isClientSide) {
@@ -1457,6 +1478,11 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         return level.getLevel().noCollision(this, column);
     }
 
+    /** Server only: how long until this young boar is grown. */
+    public int getTicksUntilGrown() {
+        return isBaby() ? Math.max(0, GROW_UP_TICKS - babyTicks) : 0;
+    }
+
     @Override
     public boolean isBaby() {
         return entityData.get(DATA_BABY);
@@ -1688,7 +1714,8 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
     }
 
     public boolean isOwner(Player player) {
-        return ownerId != null && ownerId.equals(player.getUUID());
+        UUID owner = level().isClientSide ? entityData.get(DATA_OWNER).orElse(null) : ownerId;
+        return owner != null && owner.equals(player.getUUID());
     }
 
     /** One line saying why this boar would or would not go for this player; for the debug command. */
@@ -2085,6 +2112,11 @@ public class MudsnoutBoar extends PathfinderMob implements GeoEntity, PlayerRide
         double walkSpeed = RIDDEN_BLOCKS_PER_TICK * (trait == 0.0F ? 1.0 : 1.0 + (trait - 1.0) * 0.3);
         boolean moving = player.zza != 0.0F || player.xxa != 0.0F;
         double target = !moving ? 0.0 : sprint ? sprintSpeed : walkSpeed;
+        // The step modifier is synced, so it tells the rider's client whether the shoes are on.
+        AttributeInstance step = getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null && step.getModifier(SHOE_STEP_ID) != null) {
+            target *= SHOE_PACE_BONUS;
+        }
         if (entityData.get(DATA_WINDED)) {
             // Winded after the ram: a crawl for a moment.
             target = Math.min(target, RIDDEN_WINDED_SPEED);

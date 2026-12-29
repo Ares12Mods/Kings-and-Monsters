@@ -126,20 +126,18 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
                 () -> singleCost(Items.GOLD_NUGGET, TradePrices.BROTH_NUGGETS,
                         ModItems.BONE_BROTH.get().getDefaultInstance(), 6));
 
-        // Gold-priced and coin-priced variants of the same item share a result, so addRandomOffers
-        // picks at most one of them per Merchant. Coin prices stay under 10 and are not offered for
-        // the King's Tribute Bundle, which would let coins be laundered back into favor.
+        // Each artifact has a single price. The King's Tribute Bundle is never bought with coins alone, which
+        // would let coins be laundered back into favor.
         List<Supplier<MerchantOffer>> medium = List.of(
-                () -> goldCost(TradePrices.HOOKBLADE_NUGGETS_MIN, TradePrices.HOOKBLADE_NUGGETS_MAX, ModItems.OGRE_HOOKBLADE.get().getDefaultInstance(), 1),
-                () -> doubleCost(Items.DIAMOND, TradePrices.HOOKBLADE_DIAMONDS, ModItems.GOLD_COIN.get(), TradePrices.HOOKBLADE_COINS,
+                () -> doubleCost(ModItems.GOLD_COIN.get(), TradePrices.HOOKBLADE_COINS, Items.GOLD_INGOT, 30,
                         ModItems.OGRE_HOOKBLADE.get().getDefaultInstance()),
-                () -> goldCost(TradePrices.BOG_EYE_NUGGETS_MIN, TradePrices.BOG_EYE_NUGGETS_MAX, ModItems.BOG_EYE_CHARM.get().getDefaultInstance(), 1),
-                () -> doubleCost(Items.DIAMOND, TradePrices.BOG_EYE_DIAMONDS, ModItems.GOLD_COIN.get(), TradePrices.BOG_EYE_COINS,
-                        ModItems.BOG_EYE_CHARM.get().getDefaultInstance()),
-                () -> goldCost(TradePrices.TRIBUTE_NUGGETS_MIN, TradePrices.TRIBUTE_NUGGETS_MAX, ModItems.KINGS_TRIBUTE_BUNDLE.get().getDefaultInstance(), 1));
+                () -> doubleCost(Items.DIAMOND, 5, Items.GOLD_INGOT, 15, ModItems.BOG_EYE_CHARM.get().getDefaultInstance()),
+                () -> doubleCost(ModItems.GOLD_COIN.get(), 1, Items.GOLD_NUGGET, TradePrices.TRIBUTE_NUGGETS_MIN
+                        + random.nextInt(TradePrices.TRIBUTE_NUGGETS_MAX - TradePrices.TRIBUTE_NUGGETS_MIN + 1),
+                        ModItems.KINGS_TRIBUTE_BUNDLE.get().getDefaultInstance()));
         List<Supplier<MerchantOffer>> premium = List.of(
-                () -> doubleCost(Items.DIAMOND, 5, Items.GOLD_INGOT, 24, ModItems.RATTLEBONE_RING.get().getDefaultInstance()),
-                () -> doubleCost(Items.DIAMOND, 5, Items.GOLD_INGOT, 28, ModItems.WARCALLER_BELL.get().getDefaultInstance()));
+                () -> doubleCost(Items.DIAMOND, 10, Items.GOLD_INGOT, 24, ModItems.RATTLEBONE_RING.get().getDefaultInstance()),
+                () -> doubleCost(ModItems.GOLD_COIN.get(), 5, Items.DIAMOND, 10, ModItems.WARCALLER_BELL.get().getDefaultInstance()));
         List<Supplier<MerchantOffer>> rare = List.of(
                 () -> doubleCost(ModItems.GOLDEN_OGRE_TOOTH.get(), 1, Items.DIAMOND, 8, ModItems.OGRE_MERCHANT_BACKPACK.get().getDefaultInstance()),
                 () -> doubleCost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2, Items.DIAMOND, 6, ModItems.OGREBLOOD_TOTEM.get().getDefaultInstance()),
@@ -150,11 +148,17 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
         addRandomOffers(medium, 2, results);
         addRandomOffers(premium, 1, results);
         addRandomOffers(rare, 1, results);
+        addHuntBuys();
         // The peace service is separate from merchandise so every Merchant can accept a bribe.
         getOffers().add(createBribeOffer());
         // The Fort Map is a dedicated guaranteed utility trade, never part of the random cheap-tier
         // pool above — see ensureFortMapOffer().
         ensureFortMapOffer();
+    }
+
+    /** The Merchant also buys a Bogfang a hunter brings back from the swamp. */
+    private void addHuntBuys() {
+        getOffers().add(singleCost(ModItems.BOGFANG.get(), 1, new ItemStack(ModItems.GOLDEN_OGRE_TOOTH.get()), 1));
     }
 
     private void addRandomOffers(List<Supplier<MerchantOffer>> pool, int count, Set<Item> results) {
@@ -250,6 +254,11 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
 
     @Override public void playCelebrateSound() { }
 
+    /** About every half minute; the vanilla default has him grunting every few seconds. */
+    @Override public int getAmbientSoundInterval() {
+        return 20 * 30;
+    }
+
     @Override protected SoundEvent getAmbientSound() {
         return ModSoundEvents.OGRE_MERCHANT_IDLE.get();
     }
@@ -263,6 +272,29 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
     }
 
     @Nullable @Override public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) { return null; }
+
+    /** Prices are set for whoever is at the counter, and put back when they leave. */
+    @Override public void setTradingPlayer(@Nullable Player player) {
+        super.setTradingPlayer(player);
+        if (level().isClientSide) return;
+        int percent = player == null ? 0 : angerPricePercent(player);
+        for (MerchantOffer offer : getOffers()) {
+            // Only what the Merchant sells; what they pay for goods stays put.
+            boolean buying = offer.getResult().is(ModItems.GOLD_COIN.get())
+                    || offer.getResult().is(ModItems.GOLDEN_OGRE_TOOTH.get());
+            offer.setSpecialPriceDiff(buying ? 0 : Math.round(offer.getBaseCostA().getCount() * percent / 100.0F));
+        }
+    }
+
+    /** Up to 15% dearer as the tribe gets angrier, 10% cheaper for a player it has made peace with. */
+    private int angerPricePercent(Player player) {
+        ServerLevel overworld = level().getServer().overworld();
+        if (com.kingsandmonsters.tribute.TributeManager.isAppeased(overworld, player.getUUID())) return -10;
+        int calm = com.kingsandmonsters.Config.TRIBUTE_BASELINE_ANGER.get();
+        int range = Math.max(1, com.kingsandmonsters.Config.TRIBUTE_MAX_ANGER.get() - calm);
+        int anger = com.kingsandmonsters.tribute.TributeManager.getFactionAngerLevel(overworld);
+        return Math.max(0, anger - calm) * 15 / range;
+    }
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!isAlive() || isBaby() || player.isSecondaryUseActive()) {
@@ -325,17 +357,10 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
         private static final int STEW_NUGGETS_MAX = 48;
         private static final int FORT_MAP_NUGGETS_MIN = 44;
         private static final int FORT_MAP_NUGGETS_MAX = 54;
-        private static final int HOOKBLADE_NUGGETS_MIN = 50;
-        private static final int HOOKBLADE_NUGGETS_MAX = 58;
-        private static final int BOG_EYE_NUGGETS_MIN = 54;
-        private static final int BOG_EYE_NUGGETS_MAX = 62;
         private static final int TRIBUTE_NUGGETS_MIN = 58;
         private static final int TRIBUTE_NUGGETS_MAX = 63;
         private static final int BROTH_NUGGETS = 27;
-        private static final int BOG_EYE_DIAMONDS = 3;
-        private static final int BOG_EYE_COINS = 3;
-        private static final int HOOKBLADE_DIAMONDS = 5;
-        private static final int HOOKBLADE_COINS = 4;
+        private static final int HOOKBLADE_COINS = 10;
         private static final int TOOTH_BRIBE_ANGER_REDUCTION = 10;
         // Favor the tribe grants for a completed trade; the truce receipt is a bribe and weighs most.
         private static final int TRADE_FAVOR = 2;
@@ -405,6 +430,10 @@ public class OgreMerchant extends AbstractVillager implements GeoEntity {
 
     /** Replaces any persisted development-era Fort Map offer so obsolete reservations are never sold. */
     private void repairFortMapOffer() {
+        // A map already bought stays sold out; reloading must not restock it.
+        if (getOffers().stream().anyMatch(offer -> offer.getResult().is(Items.FILLED_MAP) && offer.getUses() > 0)) {
+            return;
+        }
         getOffers().removeIf(offer -> offer.getResult().is(Items.FILLED_MAP));
         ensureFortMapOffer();
     }

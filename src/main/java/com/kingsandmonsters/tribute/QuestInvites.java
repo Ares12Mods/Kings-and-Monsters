@@ -1,7 +1,7 @@
 package com.kingsandmonsters.tribute;
 
-import com.kingsandmonsters.guild.GuildData;
-import com.kingsandmonsters.guild.Guilds;
+import com.aresguilds.GuildData;
+import com.aresguilds.Guilds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -71,7 +71,9 @@ public final class QuestInvites {
         TributeSavedData.QuestRecord record = data.getQuest(player.getUUID());
         long now = player.serverLevel().getGameTime();
         return OgreQuest.byOrdinal(record.quest()) == null && now >= record.cooldownUntil()
-                && data.questLockedUntil(player.getUUID(), quest.ordinal()) <= now;
+                && data.questLockedUntil(player.getUUID(), quest.ordinal()) <= now
+                // An invite is no way round the wait between big errands.
+                && (!quest.isBigQuest() || data.questLockedUntil(player.getUUID(), QuestManager.BIG_SLOT) <= now);
     }
 
     private static Component title(OgreQuest quest) {

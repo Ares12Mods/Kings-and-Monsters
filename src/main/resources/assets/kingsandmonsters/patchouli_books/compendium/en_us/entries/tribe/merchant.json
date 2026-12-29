@@ -11,7 +11,7 @@
       "type" : "patchouli:entity"
     },
     {
-      "text" : "$(li)Food, tools and relics.$(li)Always sells one Fort Map.$(li)Sells a truce for a Golden Ogre Tooth.$(li)Rare goods cost diamonds or teeth.",
+      "text" : "$(li)Food, tools and relics.$(li)Always sells one Fort Map.$(li)Sells a truce for a Golden Ogre Tooth.$(li)Buys one Bogfang.",
       "title" : "Trading",
       "type" : "patchouli:text"
     },

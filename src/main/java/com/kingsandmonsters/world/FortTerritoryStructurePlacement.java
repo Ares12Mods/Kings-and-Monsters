@@ -1,6 +1,5 @@
 package com.kingsandmonsters.world;
 
-import com.kingsandmonsters.compat.wildscapes.WildscapesStructureCompat;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -145,9 +144,6 @@ public final class FortTerritoryStructurePlacement extends RandomSpreadStructure
             int chunkX,
             int chunkZ) {
         if (!super.applyInteractionsWithOtherStructures(structureState, chunkX, chunkZ)) {
-            return false;
-        }
-        if (!WildscapesStructureCompat.isClear(structureState, chunkX, chunkZ)) {
             return false;
         }
         for (ExclusionZone zone : exclusionZones) {

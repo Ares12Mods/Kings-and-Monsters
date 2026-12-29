@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -46,6 +47,17 @@ public final class HunterSpearItem extends Item {
                 .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8,
                         AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                 .build();
+    }
+
+    /** Each thing a blow lands on costs a point, as with vanilla spears. The stab hits them one by one. */
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        return true;
+    }
+
+    @Override
+    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
     }
 
     @Override
@@ -86,6 +98,12 @@ public final class HunterSpearItem extends Item {
         }
     }
 
+    /** Wear from a lunge must not make the spear drop and rise again. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(oldStack.getItem());
+    }
+
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.SPEAR;
@@ -106,7 +124,9 @@ public final class HunterSpearItem extends Item {
         return enchantment.is(Enchantments.UNBREAKING)
                 || enchantment.is(Enchantments.MENDING)
                 || enchantment.is(Enchantments.LOYALTY)
-                || enchantment.is(ModEnchantments.HEAVY_THROW);
+                || enchantment.is(ModEnchantments.HEAVY_THROW)
+                || com.kingsandmonsters.compat.backport.SpearBackportCompat.isLunge(enchantment)
+                || SpearStab.isLunge(enchantment);
     }
 
 }

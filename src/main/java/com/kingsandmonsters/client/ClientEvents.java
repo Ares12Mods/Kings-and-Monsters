@@ -75,9 +75,21 @@ public class ClientEvents {
             GLFW.GLFW_KEY_R,
             "key.categories.kingsandmonsters");
 
+    /** Added from the mod constructor: this event has already fired by the time of client setup. */
+    public static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        SpearStabClient.registerExtensions(event);
+    }
+
+    public static void registerSpearStab(net.neoforged.bus.api.IEventBus modBus) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(SpearStabClient::onAttackKey);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(SpearStabClient::onClientTick);
+        if (net.neoforged.fml.ModList.get().isLoaded("bettercombat")) {
+            com.kingsandmonsters.compat.bettercombat.BetterCombatSpearClientCompat.register();
+        }
+    }
+
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(VIEW_ANGER_HUD);
-        event.register(GuildScreen.OPEN_KEY);
         event.register(OPEN_BACKPACK);
         event.register(SUMMON_ARMY);
     }
@@ -96,6 +108,13 @@ public class ClientEvents {
                 (stack, level, entity, seed) -> entity != null
                         && entity.isUsingItem()
                         && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        // Players hold it like a vanilla spear (unless Better Combat drives it). The thrown spear and mobs keep the original.
+        ItemProperties.register(
+                ModItems.HUNTERS_SPEAR.get(),
+                ResourceLocation.fromNamespaceAndPath(com.kingsandmonsters.KingsAndMonsters.MODID, "vanilla_hold"),
+                (stack, level, entity, seed) -> entity instanceof net.minecraft.world.entity.player.Player player
+                        && !com.kingsandmonsters.item.SpearStab.betterCombatDrivesSpear()
+                        ? 1.0F : 0.0F);
         ItemProperties.register(
                 ModItems.BOAR_CALLING_HORN.get(),
                 ResourceLocation.withDefaultNamespace("tooting"),

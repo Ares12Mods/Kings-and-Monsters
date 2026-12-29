@@ -39,7 +39,7 @@ public final class BogIronArmorEffects {
     public static final int UNYIELDING_COOLDOWN_TICKS = 30 * 20;
     public static final float UNYIELDING_MINIMUM_DAMAGE = 2.0F;
     public static final double UNYIELDING_ARMOR_BONUS = 4.0;
-    public static final double UNYIELDING_TOUGHNESS_BONUS = 2.0;
+    public static final double UNYIELDING_TOUGHNESS_BONUS = 3.0;
     public static final double UNYIELDING_KNOCKBACK_RESISTANCE = 0.30;
     public static final double SHOCKWAVE_RADIUS = 4.0;
     public static final double SHOCKWAVE_KNOCKBACK = 1.35;

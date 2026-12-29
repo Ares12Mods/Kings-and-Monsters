@@ -262,6 +262,11 @@ public final class BogPole extends Animal implements GeoEntity {
         return super.mobInteract(player, hand);
     }
 
+    /** Server only: how long until this pole turns into a toad. */
+    public int getTicksUntilGrown() {
+        return Math.max(0, GROWTH_TICKS - age);
+    }
+
     private void setGrowthAge(int value) {
         age = value;
         if (age >= GROWTH_TICKS) growUp();

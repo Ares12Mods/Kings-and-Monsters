@@ -275,7 +275,7 @@ public class OgreLord extends OgreGrunt {
     // how long the hall has to stay empty before he dozes off again.
     private static final double COURT_TALK_RANGE = 10.0;
     // How long the Royal Trials may sit with nobody near the fort before they count as abandoned.
-    private static final int ROYAL_TRIAL_ABANDON_TICKS = 20 * 30;
+    private static final int ROYAL_TRIAL_ABANDON_TICKS = 20 * 60 * 5;
     private static final String ROYAL_TRIAL_LAST_SEEN_TAG = "KingsAndMonstersRoyalTrialLastSeen";
     private static final double COURT_LEAVE_DISTANCE = 24.0;
     private static final int COURT_SLEEP_DELAY_TICKS = 20 * 10;
@@ -341,10 +341,10 @@ public class OgreLord extends OgreGrunt {
     // The reworked double overhead is the same swing as before with a half-second longer wind-up,
     // so its impact moved from tick 30 to 40.
     private static final int CLUB_DOUBLE_OVERHEAD_IMPACT_TICK = 40;
-    private static final int SINGLE_OVERHEAD_IMPACT_TICK = 27;
+    private static final int SINGLE_OVERHEAD_IMPACT_TICK = 28;
     // Both regular slams land at 1.17s (23.3 ticks) into their clip. Rounded up like the upswing's
     // 1.19s, so the hit never fires before the fist visibly arrives.
-    private static final int REGULAR_ATTACK_IMPACT_TICK = 24 + ATTACK_SYNC_DELAY_TICKS;
+    private static final int REGULAR_ATTACK_IMPACT_TICK = 26 + ATTACK_SYNC_DELAY_TICKS;
     private static final int HEAVY_ATTACK_ROAR_LEAD_TICKS = 8;
     private static final int PULL_OUT_ROAR_LEAD_TICKS = 12;
     private static final int SINGLE_OVERHEAD_ROAR_LEAD_TICKS = 13;
@@ -388,6 +388,10 @@ public class OgreLord extends OgreGrunt {
     // a fallback so a fight that stalls above the first gate still gets them.
     private static final int ROAR_INITIAL_DELAY_TICKS = 120 * 20;
     private static final int SUMMON_INITIAL_DELAY_TICKS = 60 * 20;
+    /** The least time between two summons, however fast his health falls past the gates. */
+    private static final int SUMMON_MIN_GAP_TICKS = 30 * 20;
+    /** The same for roars, which the health gates can otherwise chain. */
+    private static final int ROAR_MIN_GAP_TICKS = 30 * 20;
     // Health fractions that make the Summon / Roar ready. Phase 2 starts at 0.5, so the first two
     // summon gates and the first roar gate are phase 1 beats; the rest are for the club phase.
     private static final float[] SUMMON_HEALTH_GATES = {0.85F, 0.65F, 0.30F};
@@ -396,13 +400,13 @@ public class OgreLord extends OgreGrunt {
     private static final int SPECIAL_CONFLICT_RETRY_RANDOM_TICKS = 101;
     // The animation opens its mouth at 1.25s and closes at the 4.25s ending frame.
     private static final int ROAR_SOUND_TICK = 25;
-    private static final int ROAR_SCREEN_SHAKE_DELAY_TICKS = 5;
+    private static final int ROAR_SCREEN_SHAKE_DELAY_TICKS = 7;
     private static final int ROAR_SCREEN_SHAKE_ACTIVE_TICKS = 82;
     private static final float ROAR_SCREEN_SHAKE_FREQUENCY_MULTIPLIER = 1.45F;
     private static final double ROAR_SCREEN_SHAKE_RANGE = 32.0;
     private static final float ROAR_SCREEN_SHAKE_INTENSITY = 0.55F;
-    private static final int ROAR_EFFECT_TICK = 40;
-    private static final int ROAR_SHOCKWAVE_START_TICK = ROAR_SOUND_TICK;
+    private static final int ROAR_EFFECT_TICK = 42;
+    private static final int ROAR_SHOCKWAVE_START_TICK = ROAR_SOUND_TICK + 2;
     // The roar wave crosses its full gameplay radius quickly enough to read as a
     // pressure wave while remaining visible instead of attempting real sound speed.
     private static final int ROAR_SHOCKWAVE_EXPANSION_TICKS = 40;
@@ -449,7 +453,7 @@ public class OgreLord extends OgreGrunt {
     // Double overhead slam (Phase 1 only, unarmed hands) — forward-kinematics reconstruction put
     // both hands at ground level at tick 24; +6 ticks on top is an empirical correction confirmed
     // good from in-game testing.
-    private static final int DOUBLE_OVERHEAD_SLAM_IMPACT_DELAY_TICKS = 30;
+    private static final int DOUBLE_OVERHEAD_SLAM_IMPACT_DELAY_TICKS = 29;
     // Belly bump and lordly double-arm upswing impact at 1.17s; single leg stomp at 1.17s.
     private static final int BELLY_BUMP_ROAR_DELAY_TICKS = 20 + ATTACK_SYNC_DELAY_TICKS;
     private static final int BELLY_BUMP_IMPACT_DELAY_TICKS = 23 + ATTACK_SYNC_DELAY_TICKS;
@@ -555,8 +559,11 @@ public class OgreLord extends OgreGrunt {
     // Where the single-arm slams come down in front of him, and how far their smoke ring reaches.
     private static final double SINGLE_OVERHEAD_REACH = 4.96;
     private static final float SINGLE_OVERHEAD_AREA_RADIUS = 6.0F;
-    private static final double REGULAR_SLAM_REACH = 3.4;
-    private static final double REGULAR_SLAM_SIDE_OFFSET = 1.3;
+    // Measured off the two slam animations: where each hand comes to rest, at the King's render scale.
+    private static final double REGULAR_SLAM_RIGHT_REACH = 2.4;
+    private static final double REGULAR_SLAM_RIGHT_SIDE = 0.6;
+    private static final double REGULAR_SLAM_LEFT_REACH = 2.6;
+    private static final double REGULAR_SLAM_LEFT_SIDE = 1.0;
     private static final float REGULAR_SLAM_AREA_RADIUS = 4.5F;
     private static final float MAX_DESTRUCTIBLE_HARDNESS = 20.0F;
 
@@ -595,6 +602,8 @@ public class OgreLord extends OgreGrunt {
     private boolean roarSoundPlayed;
     private int roarScreenShakeDelayTicks;
     private int summonCooldownTicks = SUMMON_INITIAL_DELAY_TICKS;
+    private int summonGapTicks;
+    private int roarGapTicks;
     private int summonActiveTicks;
     private boolean summonEventFired;
     private boolean summonVocalPlayed;
@@ -625,6 +634,9 @@ public class OgreLord extends OgreGrunt {
     private final Set<UUID> clubHeadThrustHitTargets = new HashSet<>();
     /** The thrust's impact sounds play once per swing, however many targets the club head passes through. */
     private boolean clubHeadThrustImpactSoundPlayed;
+    /** Caught by the head thrust last tick: already shoved, still to be hurt. */
+    private final List<LivingEntity> clubHeadThrustOwedDamage = new ArrayList<>();
+    private MeleeAttackHit clubHeadThrustOwedHit;
     private int singleLegStompImpactSoundDelayTicks = -1;
     // Stomp Wave: -1 when idle, otherwise ticks since the stomp began.
     private int stompWaveElapsedTicks = -1;
@@ -694,7 +706,7 @@ public class OgreLord extends OgreGrunt {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 350.0)
+                .add(Attributes.MAX_HEALTH, 400.0)
                 .add(Attributes.ATTACK_DAMAGE, 18.0)
                 // A little slower than OgreBrute's chase speed.
                 .add(Attributes.MOVEMENT_SPEED, 0.30)
@@ -970,6 +982,8 @@ public class OgreLord extends OgreGrunt {
             buttSmashCooldownTicks = Math.max(buttSmashCooldownTicks - 1, 0);
             roarCooldownTicks = Math.max(roarCooldownTicks - 1, 0);
             summonCooldownTicks = Math.max(summonCooldownTicks - 1, 0);
+            summonGapTicks = Math.max(summonGapTicks - 1, 0);
+            roarGapTicks = Math.max(roarGapTicks - 1, 0);
             tickHealthGates();
 
             tickClosePressure();
@@ -1674,11 +1688,11 @@ public class OgreLord extends OgreGrunt {
         // The tribe's own enchantments: two a day of each weapon book, and four of Thickhide for a set of armor.
         market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), cost(ModItems.GOLD_COIN.get(), 3),
                 enchantedBook(ModEnchantments.BARBED, 2), 2, false));
-        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 3), cost(Items.DIAMOND, 5),
+        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), cost(Items.DIAMOND, 4),
                 enchantedBook(ModEnchantments.HEAVY_THROW, 3), 2, false));
-        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 4), cost(Items.DIAMOND, 8),
+        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), cost(Items.DIAMOND, 6),
                 enchantedBook(ModEnchantments.TYRANT, 3), 2, false));
-        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 3), cost(Items.DIAMOND, 6),
+        market.add(new Ware(cost(ModItems.GOLDEN_OGRE_TOOTH.get(), 2), cost(Items.DIAMOND, 8),
                 enchantedBook(ModEnchantments.THICKHIDE, 3), 4, false));
         return market;
     }
@@ -2095,14 +2109,17 @@ public class OgreLord extends OgreGrunt {
 
     /** The regular slams: the same burst from a bare hand, to the right or left of his heading. */
     private void performRegularSlam(double rightSign) {
-        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot()).normalize();
+        // The body's yaw, not the head's: it is what the model, and so the hand, is drawn with.
+        Vec3 forward = Vec3.directionFromRotation(0.0F, yBodyRot).normalize();
         Vec3 right = new Vec3(-forward.z, 0.0, forward.x);
+        double reach = rightSign > 0 ? REGULAR_SLAM_RIGHT_REACH : REGULAR_SLAM_LEFT_REACH;
+        double side = rightSign > 0 ? REGULAR_SLAM_RIGHT_SIDE : -REGULAR_SLAM_LEFT_SIDE;
         Vec3 impact = position()
-                .add(forward.scale(REGULAR_SLAM_REACH))
-                .add(right.scale(REGULAR_SLAM_SIDE_OFFSET * rightSign));
+                .add(forward.scale(reach))
+                .add(right.scale(side));
         Vec3 strikeStart = position()
                 .add(forward.scale(1.2))
-                .add(right.scale(REGULAR_SLAM_SIDE_OFFSET * rightSign));
+                .add(right.scale(side));
         performAreaSlam(strikeStart, impact, 2.6, REGULAR_SLAM_AREA_RADIUS, REGULAR_ATTACK_DAMAGE_MULTIPLIER,
                 0.0F, 0.5, 1.3F);
         playRegularSlamImpact(impact);
@@ -2609,7 +2626,7 @@ public class OgreLord extends OgreGrunt {
             return;
         }
         if (isPhaseTransitioning() || isDyingAnimation()
-                || isRoaring() || roarCooldownTicks > 0 || activeLordAttackId != 0 || hasActiveMeleeAttack()) {
+                || isRoaring() || roarCooldownTicks > 0 || roarGapTicks > 0 || activeLordAttackId != 0 || hasActiveMeleeAttack()) {
             return;
         }
 
@@ -2636,6 +2653,7 @@ public class OgreLord extends OgreGrunt {
         roarVariant = chooseRoarVariant();
         lastRoarVariant = roarVariant;
         roarCooldownTicks = isPhaseTwo() ? PHASE_TWO_ROAR_COOLDOWN_TICKS : ROAR_COOLDOWN_TICKS;
+        roarGapTicks = ROAR_MIN_GAP_TICKS;
         roarEffectsApplied = false;
         roarSoundPlayed = false;
         getNavigation().stop();
@@ -2898,7 +2916,7 @@ public class OgreLord extends OgreGrunt {
         if (roarVariant == RoarVariant.SHOCK) {
             return;
         }
-        if (elapsedTicks < ROAR_SOUND_TICK
+        if (elapsedTicks < ROAR_SHOCKWAVE_START_TICK
                 || elapsedTicks % ROAR_SLOWNESS_REFRESH_INTERVAL_TICKS != 0) {
             return;
         }
@@ -3067,7 +3085,7 @@ public class OgreLord extends OgreGrunt {
             return;
         }
         if (isPhaseTransitioning() || isDyingAnimation() || isSummoning()
-                || summonCooldownTicks > 0 || activeLordAttackId != 0 || hasActiveMeleeAttack()) {
+                || summonCooldownTicks > 0 || summonGapTicks > 0 || activeLordAttackId != 0 || hasActiveMeleeAttack()) {
             return;
         }
 
@@ -3094,6 +3112,7 @@ public class OgreLord extends OgreGrunt {
         cancelActiveMeleeAttack();
         summonActiveTicks = SUMMON_POINT_ANIMATION_TICKS;
         summonCooldownTicks = SUMMON_COOLDOWN_TICKS;
+        summonGapTicks = SUMMON_MIN_GAP_TICKS;
         summonEventFired = false;
         summonVocalPlayed = false;
         summonPunchSoundPlayed = false;
@@ -3585,6 +3604,7 @@ public class OgreLord extends OgreGrunt {
     }
 
     private void tickClubHeadThrustHitbox() {
+        landClubHeadThrustDamage();
         if (activeLordAttackId != 7 || attackAnimationTicks <= 0) {
             previousClubHeadThrustPosition = null;
             return;
@@ -3632,14 +3652,40 @@ public class OgreLord extends OgreGrunt {
             if (!clubHeadThrustHitTargets.add(target.getUUID())) {
                 continue;
             }
-            if (doScaledHurtTarget(target, hit.damageMultiplier(), hit.armorPierceFraction())) {
-                applyAttackHitExtras(target, hit);
-                if (!clubHeadThrustImpactSoundPlayed) {
-                    clubHeadThrustImpactSoundPlayed = true;
-                    playClubHeadThrustHit(target);
+            // A raised shield, or someone who cannot be hurt, is settled on the spot: whether they are
+            // shoved depends on whether the blow gets through.
+            if (target.isBlocking() || target instanceof Player player && player.getAbilities().invulnerable) {
+                if (hurtWithClubHeadThrust(target, hit)) {
+                    applyAttackHitExtras(target, hit);
                 }
+                continue;
             }
+            // The shove takes a tick to show, so the damage follows one tick behind it.
+            applyAttackHitExtras(target, hit);
+            clubHeadThrustOwedDamage.add(target);
+            clubHeadThrustOwedHit = hit;
         }
+    }
+
+    private void landClubHeadThrustDamage() {
+        for (LivingEntity target : clubHeadThrustOwedDamage) {
+            if (!target.isAlive()) continue;
+            // Being hurt has its own small knockback, which would disturb the shove already under way.
+            Vec3 shove = target.getDeltaMovement();
+            hurtWithClubHeadThrust(target, clubHeadThrustOwedHit);
+            target.setDeltaMovement(shove);
+            target.hurtMarked = false;
+        }
+        clubHeadThrustOwedDamage.clear();
+    }
+
+    private boolean hurtWithClubHeadThrust(LivingEntity target, MeleeAttackHit hit) {
+        if (!doScaledHurtTarget(target, hit.damageMultiplier(), hit.armorPierceFraction())) return false;
+        if (!clubHeadThrustImpactSoundPlayed) {
+            clubHeadThrustImpactSoundPlayed = true;
+            playClubHeadThrustHit(target);
+        }
+        return true;
     }
 
     private MeleeAttackPlan startSingleLegStomp() {
@@ -3759,7 +3805,10 @@ public class OgreLord extends OgreGrunt {
 
     /** Swing recovery with a little jitter, so the King's rhythm isn't a fixed metronome. */
     private int swingCooldown(int baseTicks) {
-        return baseTicks + getRandom().nextInt(SWING_COOLDOWN_JITTER_TICKS * 2 + 1) - SWING_COOLDOWN_JITTER_TICKS;
+        // With the club out he gives a fifth less breathing room between swings. A new swing still
+        // waits for the last one to finish, so no animation is cut short.
+        int ticks = isPhaseTwo() ? baseTicks * 4 / 5 : baseTicks;
+        return ticks + getRandom().nextInt(SWING_COOLDOWN_JITTER_TICKS * 2 + 1) - SWING_COOLDOWN_JITTER_TICKS;
     }
 
     /**

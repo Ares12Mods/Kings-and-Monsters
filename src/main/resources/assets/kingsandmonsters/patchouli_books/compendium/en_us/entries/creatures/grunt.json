@@ -16,6 +16,11 @@
       "type" : "patchouli:text"
     },
     {
+      "text" : "An ogre mends as fast as it is fed. A good meal closes a wound in moments, and in a fight the closest meal is you.$(br2)A $(thing)bite$() heals them, so keep clear of their teeth.",
+      "title" : "Big Appetites",
+      "type" : "patchouli:text"
+    },
+    {
       "text" : "Fight one at a time, and away from camps.$(br2)$(thing)Drops$()$(li)Bog Iron Nuggets (now and then)$(li)Bones, leather$(li)Ogre Tooth Necklace (rare)",
       "title" : "Tips & Drops",
       "type" : "patchouli:text"

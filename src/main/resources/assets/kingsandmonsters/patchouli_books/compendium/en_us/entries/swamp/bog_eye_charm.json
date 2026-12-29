@@ -5,12 +5,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(item)Bog-Eye Charm$() is a swamp-witch's trick: an eye that remembers where ogres hide their goods. It cannot be crafted. It turns up in swamp tribute chests and in the royal Fort's hoard.$(br2)Use it and it fixes on the nearest unopened loot container within 24 blocks, and 12 blocks up or down. The distance is shown above your hotbar."
+      "text": "A swamp witch's trick: an eye that remembers where ogres hide things. Found in swamp tribute chests and the Fort. Can't be crafted.$(br2)Use it to find unopened loot within 24 blocks, 12 up or down. The distance shows above your hotbar."
     },
     {
       "type": "patchouli:text",
       "title": "Using the Charm",
-      "text": "A successful search uses up 1 of its 64 durability and needs 5 seconds to settle. A search that finds nothing costs no durability, and the charm is ready again after 2 seconds.$(br2)It only sees containers still holding their original loot. Once a chest has been opened, the charm loses interest."
+      "text": "A find costs 1 of 64 durability and a 5 second wait. Finding nothing is free, with a 2 second wait.$(br2)It ignores chests that have already been opened."
     }
   ]
 }
